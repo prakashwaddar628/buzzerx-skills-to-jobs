@@ -1,26 +1,7 @@
-buzzerx-skills-to-jobs/
-├── app/
-│   ├── page.tsx              # Landing
-│   ├── signup/
-│   │   └── page.tsx          # Student onboarding
-│   ├── analyze/
-│   │   └── page.tsx          # Skill analysis result
-│   ├── roadmap/
-│   │   └── page.tsx          # Personalized roadmap
-│   ├── match/
-│   │   └── page.tsx          # Job / internship match
-│   └── api/
-│       ├── analyze/
-│       │   └── route.ts      # Skill analysis API (Day 4)
-│       └── roadmap/
-│           └── route.ts      # Roadmap API (Day 5)
-├── lib/
-│   ├── roles.ts              # Role skill templates
-│   ├── prompts.ts            # Azure OpenAI prompts
-│   └── sample-data.ts        # Demo internships
-├── components/
-│   ├── Navbar.tsx
-│   └── StepCard.tsx
-├── public/
-├── README.md
-└── .env.local
+## BuzzerX
+
+BuzzerX is an AI-first skills-to-jobs coaching platform built on Microsoft Azure.
+It helps students from tier-2 and tier-3 cities move from scattered learning
+to personalized roadmaps and real internship opportunities.
+
+Built for Microsoft Imagine Cup 2026.
