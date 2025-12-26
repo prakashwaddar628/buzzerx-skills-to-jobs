@@ -39,7 +39,7 @@ export default function MatchPage() {
       location: "Mumbai (Hybrid)",
       matchScore: 85,
       skillsFound: ["Python", "Git"],
-      skillsMissing: ["Docker", "AWS"],
+      skillsMissing: ["Docker", "Azure Functions"],
       postedTime: "5 hours ago",
       logoColor: "bg-emerald-600",
     },

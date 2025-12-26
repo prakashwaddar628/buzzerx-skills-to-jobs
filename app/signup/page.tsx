@@ -1,12 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FaRegEye, FaEyeSlash } from "react-icons/fa";
 
 export default function SignupPage() {
+  // router
+  const router = useRouter();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("Junior Backend Developer");
+  const [role, setRole] = useState("");
   const [resume, setResume] = useState<File | null>(null);
   const [github, setGithub] = useState("");
 
@@ -77,6 +81,7 @@ export default function SignupPage() {
     console.log({ name, email, role, resume, github, password });
     setTimeout(() => {
       alert("Account created successfully!");
+      router.push('/analyze')
       setIsLoading(false);
     }, 1000);
   };

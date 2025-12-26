@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 interface Task {
@@ -17,6 +18,7 @@ interface WeekModule {
 }
 
 export default function RoadMapPage() {
+  const router = useRouter();
   const [weeks, setWeeks] = useState<WeekModule[]>([
     {
       id: 1,
@@ -63,10 +65,10 @@ export default function RoadMapPage() {
       status: "locked",
       tasks: [
         { id: "t3-1", title: "Intro to AWS Lambda", isCompleted: false },
-        { id: "t3-2", title: "Connecting API Gateway", isCompleted: false },
+        { id: "t3-2", title: "Creating HTTP-triggered Functions", isCompleted: false },
         {
           id: "t3-3",
-          title: "Deploying via Serverless Framework",
+          title: "Deploying using Azure Functions Core Tools",
           isCompleted: false,
         },
       ],
@@ -121,24 +123,6 @@ export default function RoadMapPage() {
   const progressPercentage = Math.round((completedTasks / totalTasks) * 100);
 
   // --- Icons ---
-  const ChevronDown = () => (
-    <svg
-      className={`w-5 h-5 transition-transform ${
-        expandedWeek ? "rotate-180" : ""
-      }`}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M19 9l-7 7-7-7"
-      />
-    </svg>
-  );
-
   const LockIcon = () => (
     <svg
       className="w-5 h-5 text-gray-400"
@@ -156,18 +140,18 @@ export default function RoadMapPage() {
   );
 
   return (
-    <div className="max-w-4xl mx-auto p-6 min-h-screen">
+    <div className="max-w-4xl mx-auto p-6 min-h-screen pb-20">
       {/* Header Section */}
       <div className="mb-10 text-center">
-        <h1 className="text-3xl font-extrabold text-gray-900">
+        <h1 className="text-3xl font-extrabold text-gray-50">
           Your Learning Path
         </h1>
-        <p className="mt-2 text-gray-600">
+        <p className="mt-2 text-gray-200">
           A personalized 4-week roadmap to become a Job-Ready Backend Developer.
         </p>
       </div>
 
-      {/* Progress Bar (Sticky / Prominent) */}
+      {/* Progress Bar */}
       <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8 sticky top-4 z-10">
         <div className="flex justify-between items-end mb-2">
           <div>
@@ -192,7 +176,7 @@ export default function RoadMapPage() {
 
       {/* Timeline Container */}
       <div className="relative">
-        {/* Vertical Line (Hidden on mobile for cleaner look) */}
+        {/* Vertical Line */}
         <div className="hidden md:block absolute left-8 top-0 bottom-0 w-0.5 bg-gray-200"></div>
 
         <div className="space-y-8">
@@ -221,7 +205,7 @@ export default function RoadMapPage() {
                       : "border-gray-200 shadow-md hover:shadow-lg"
                   }`}
                 >
-                  {/* Card Header (Clickable) */}
+                  {/* Card Header */}
                   <button
                     onClick={() => toggleExpand(week.id)}
                     className="w-full flex items-center justify-between p-6 text-left focus:outline-none"
@@ -279,7 +263,7 @@ export default function RoadMapPage() {
                     </div>
                   </button>
 
-                  {/* Tasks List (Collapsible) */}
+                  {/* Tasks List */}
                   <div
                     className={`bg-gray-50 border-t border-gray-100 transition-all duration-300 ease-in-out ${
                       isExpanded && !isLocked
@@ -318,6 +302,32 @@ export default function RoadMapPage() {
           })}
         </div>
       </div>
+
+      <div className="mt-16 text-center">
+        <button
+          onClick={() => router.push('/match')}
+          className="inline-flex items-center px-8 py-4 border border-transparent text-lg font-medium rounded-xl shadow-lg text-white bg-indigo-600 hover:bg-indigo-700 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all transform hover:-translate-y-1"
+        >
+          Find Matching Internships
+          <svg
+            className="ml-3 -mr-1 w-6 h-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M13 7l5 5m0 0l-5 5m5-5H6"
+            />
+          </svg>
+        </button>
+        <p className="mt-3 text-sm text-gray-500">
+          Ready to apply your new skills? Check opportunities now.
+        </p>
+      </div>
+
     </div>
   );
 }

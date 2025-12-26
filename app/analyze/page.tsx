@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 
 interface AnalysisResult {
@@ -11,6 +12,7 @@ interface AnalysisResult {
 }
 
 export default function SkillAnalysis() {
+  const router = useRouter();
   const [status, setStatus] = useState<"loading" | "complete">("loading");
   const [progress, setProgress] = useState(0);
   const [loadingText, setLoadingText] = useState("Initializing analysis...");
@@ -212,7 +214,10 @@ export default function SkillAnalysis() {
               AI Recommendation
             </h4>
             <p className="text-lg">{results.recommendation}</p>
-            <button className="mt-4 bg-white text-indigo-900 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-indigo-50 transition-colors">
+            <button 
+            className="mt-4 bg-white text-indigo-900 px-4 py-2 
+            rounded-lg text-sm font-semibold hover:bg-indigo-50 transition-colors"
+            onClick={()=> router.push('/roadmap')}>
               Generate Learning Path &rarr;
             </button>
           </div>
