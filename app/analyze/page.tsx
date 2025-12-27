@@ -1,228 +1,108 @@
 "use client";
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import AppNavbar from '@/components/AppNavbar';
 
-import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
-
-interface AnalysisResult {
-  score: number;
-  roleMatch: string;
-  strengths: string[];
-  gaps: string[];
-  recommendation: string;
-}
-
-export default function SkillAnalysis() {
-  const router = useRouter();
-  const [status, setStatus] = useState<"loading" | "complete">("loading");
+export default function AnalyzePage() {
+  const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
-  const [loadingText, setLoadingText] = useState("Initializing analysis...");
 
-  const results: AnalysisResult = {
-    score: 78,
-    roleMatch: "Good Match",
-    strengths: ["Python (Advanced)", "FastAPI", "PostgreSQL", "Git Flow"],
-    gaps: ["Docker / Containerization", "AWS Lambda", "Unit Testing (PyTest)"],
-    recommendation:
-      "Strong backend logic, but needs more focus on deployment & infrastructure.",
-  };
-
+  // Simulate Analysis Loading
   useEffect(() => {
-    const timer = setInterval(() => {
-      setProgress((oldProgress) => {
-        if (oldProgress >= 100) {
-          clearInterval(timer);
-          setStatus("complete");
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => setLoading(false), 500);
           return 100;
         }
-
-        const newProgress = oldProgress + 2;
-        if (newProgress < 30) setLoadingText("Parsing Resume & CV...");
-        else if (newProgress < 60)
-          setLoadingText("Analyzing GitHub Repositories...");
-        else if (newProgress < 90)
-          setLoadingText("Comparing against Junior Backend requirements...");
-        else setLoadingText("Finalizing Score...");
-
-        return newProgress;
+        return prev + 1;
       });
-    }, 50);
-
-    return () => clearInterval(timer);
+    }, 30); // Speed of loader
+    return () => clearInterval(interval);
   }, []);
 
-  // --- ICONS ---
-  const CheckIcon = () => (
-    <svg
-      className="w-5 h-5 text-green-500 mr-2"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-        d="M5 13l4 4L19 7"
-      />
-    </svg>
-  );
-
-  const AlertIcon = () => (
-    <svg
-      className="w-5 h-5 text-red-500 mr-2"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-      />
-    </svg>
-  );
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F7EFE7] flex flex-col">
+        <AppNavbar />
+        <div className="flex-1 flex flex-col items-center justify-center">
+          <div className="w-24 h-24 border-4 border-[#D1B18B] border-t-[#1B3A4B] rounded-full animate-spin mb-8"></div>
+          <h2 className="text-2xl font-bold text-[#1B3A4B] mb-2">Analyzing Profile</h2>
+          <p className="text-[#2E5A74]">Comparing against Junior Backend requirements...</p>
+          <div className="w-64 h-2 bg-[#D1B18B]/20 rounded-full mt-4 overflow-hidden">
+            <div className="h-full bg-[#1B3A4B] transition-all duration-75" style={{ width: `${progress}%` }}></div>
+          </div>
+          <p className="mt-2 text-sm text-[#1B3A4B] font-mono">{progress}%</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-3xl mx-auto p-6">
-      {/* LOADING */}
-      {status === "loading" && (
-        <div className="bg-white rounded-2xl shadow-lg p-8 text-center border border-gray-100">
-          <div className="mb-6 flex items-center justify-centerrelative">
-            {/* Spinning Circle Visual */}
-            <div className="w-20 h-20 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
+    <div className="min-h-screen bg-[#F7EFE7]">
+      <AppNavbar />
+      <div className="max-w-5xl mx-auto px-4 py-12">
+        
+        {/* Header Section */}
+        <div className="flex justify-between items-end mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-[#1B3A4B]">Analysis Complete</h1>
+            <p className="text-[#2E5A74]">Based on your Resume & GitHub</p>
           </div>
-          <h2 className="text-xl font-bold text-gray-800 mb-2">
-            Analyzing Profile
-          </h2>
-          <p className="text-gray-500 text-sm mb-6">{loadingText}</p>
-
-          {/* Progress Bar */}
-          <div className="w-full bg-gray-200 rounded-full h-2.5 mb-2 overflow-hidden">
-            <div
-              className="bg-indigo-600 h-2.5 rounded-full transition-all duration-300 ease-out"
-              style={{ width: `${progress}%` }}
-            ></div>
-          </div>
-          <p className="text-xs text-right text-gray-400">{progress}%</p>
-        </div>
-      )}
-
-      {/* RESULTS */}
-      {status === "complete" && (
-        <div className="space-y-6 animate-fade-in-up">
-          {/* Header Card */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">
-                Analysis Complete
-              </h2>
-              <p className="text-gray-500">Based on your Resume & GitHub</p>
-            </div>
-
-            {/* Score Badge */}
-            <div className="mt-4 md:mt-0 flex items-center bg-indigo-50 px-6 py-3 rounded-xl border border-indigo-100">
-              <div className="text-right mr-4">
-                <p className="text-xs text-indigo-600 font-bold uppercase tracking-wider">
-                  Match Score
-                </p>
-                <p className="text-sm text-indigo-900 font-medium">
-                  {results.roleMatch}
-                </p>
-              </div>
-              <div className="h-12 w-12 flex items-center justify-center bg-indigo-600 text-white font-bold text-lg rounded-full shadow-md">
-                {results.score}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* STRENGTHS COLUMN */}
-            <div className="bg-white rounded-2xl shadow-sm border border-green-100 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <span className="bg-green-100 p-2 rounded-lg mr-3">
-                  <svg
-                    className="w-5 h-5 text-green-700"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                </span>
-                Identified Strengths
-              </h3>
-              <ul className="space-y-3">
-                {results.strengths.map((skill, index) => (
-                  <li
-                    key={index}
-                    className="flex items-center text-gray-700 bg-green-50 px-3 py-2 rounded-lg border border-green-100"
-                  >
-                    <CheckIcon />
-                    {skill}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* GAPS COLUMN */}
-            <div className="bg-white rounded-2xl shadow-sm border border-red-100 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                <span className="bg-red-100 p-2 rounded-lg mr-3">
-                  <svg
-                    className="w-5 h-5 text-red-700"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    />
-                  </svg>
-                </span>
-                Missing Skills (Gaps)
-              </h3>
-              <ul className="space-y-3">
-                {results.gaps.map((skill, index) => (
-                  <li
-                    key={index}
-                    className="flex items-center text-gray-700 bg-red-50 px-3 py-2 rounded-lg border border-red-100"
-                  >
-                    <AlertIcon />
-                    {skill}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-4 text-xs text-gray-500 italic">
-                * Adding these to your portfolio will increase your match score
-                by ~15%
-              </div>
-            </div>
-          </div>
-
-          {/* AI Recommendation Footer */}
-          <div className="bg-indigo-900 rounded-xl p-6 text-white shadow-lg">
-            <h4 className="text-sm font-bold text-indigo-300 uppercase tracking-wide mb-2">
-              AI Recommendation
-            </h4>
-            <p className="text-lg">{results.recommendation}</p>
-            <button 
-            className="mt-4 bg-white text-indigo-900 px-4 py-2 
-            rounded-lg text-sm font-semibold hover:bg-indigo-50 transition-colors"
-            onClick={()=> router.push('/roadmap')}>
-              Generate Learning Path &rarr;
-            </button>
+          <div className="bg-[#1B3A4B] text-white px-6 py-3 rounded-xl flex flex-col items-center shadow-lg">
+            <span className="text-xs uppercase tracking-widest opacity-80">Match Score</span>
+            <span className="text-2xl font-bold">78</span>
           </div>
         </div>
-      )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+          {/* Strengths */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-[#D1B18B]/30">
+            <h3 className="flex items-center text-lg font-bold text-[#1B3A4B] mb-6">
+              <span className="w-2 h-6 bg-green-500 rounded-full mr-3"></span>
+              Identified Strengths
+            </h3>
+            <div className="space-y-3">
+              {['Python (Advanced)', 'FastAPI', 'PostgreSQL', 'Git Flow'].map((skill) => (
+                <div key={skill} className="flex items-center p-3 bg-green-50 rounded-lg border border-green-100">
+                  <svg className="w-5 h-5 text-green-600 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
+                  <span className="text-[#1B3A4B] font-medium">{skill}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Gaps */}
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-[#D1B18B]/30">
+            <h3 className="flex items-center text-lg font-bold text-[#1B3A4B] mb-6">
+              <span className="w-2 h-6 bg-red-400 rounded-full mr-3"></span>
+              Missing Skills (Gaps)
+            </h3>
+            <div className="space-y-3">
+              {['Docker / Containerization', 'AWS Lambda', 'Unit Testing (PyTest)'].map((skill) => (
+                <div key={skill} className="flex items-center p-3 bg-red-50 rounded-lg border border-red-100">
+                  <svg className="w-5 h-5 text-red-500 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                  <span className="text-[#1B3A4B] font-medium">{skill}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* AI Recommendation Box */}
+        <div className="bg-[#1B3A4B] rounded-2xl p-8 text-white flex flex-col md:flex-row items-center justify-between shadow-xl">
+          <div className="mb-6 md:mb-0">
+            <span className="inline-block bg-[#729BA3] text-xs font-bold px-2 py-1 rounded mb-2">AI RECOMMENDATION</span>
+            <p className="text-lg font-medium text-[#F7EFE7]">
+              Strong backend logic, but needs more focus on deployment & infrastructure.
+            </p>
+          </div>
+          <Link href="/roadmap" className="bg-[#D1B18B] text-[#1B3A4B] hover:bg-white px-6 py-3 rounded-lg font-bold transition-colors whitespace-nowrap">
+            Generate Learning Path &rarr;
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
