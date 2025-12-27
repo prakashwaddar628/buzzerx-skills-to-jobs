@@ -1,14 +1,26 @@
 "use client";
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function SignupPage() {
+  const router = useRouter();
+  
+  // State to capture form data
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
-    role: 'Junior Backend Developer',
+    role: 'Junior Backend Developer', // Default value
     github: '',
   });
+
+  const handleSignup = (e: React.FormEvent) => {
+    e.preventDefault(); // Prevent default form reload
+    
+    // REDIRECT with the selected role as a parameter
+    // encodeURIComponent handles spaces (e.g., "Data Scientist" -> "Data%20Scientist")
+    router.push(`/analyze?role=${encodeURIComponent(formData.role)}`);
+  };
 
   return (
     <div className="min-h-screen flex bg-[#F7EFE7]">
@@ -33,16 +45,16 @@ export default function SignupPage() {
         <div className="w-full max-w-md">
           <div className="mb-8">
              <h2 className="text-3xl font-bold text-[#1B3A4B] mb-2">Create your account</h2>
-             {/* FIX: Link href is now /login */}
              <p className="text-[#2E5A74]">Already have an account? <Link href="/login" className="text-[#729BA3] font-semibold hover:underline">Log in</Link></p>
           </div>
 
-          <form className="space-y-5">
+          <form onSubmit={handleSignup} className="space-y-5">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-[#1B3A4B]">Full Name</label>
                 <input 
                   type="text" 
+                  required
                   className="w-full px-4 py-3 rounded-lg bg-white border border-[#D1B18B]/30 focus:border-[#729BA3] focus:ring-2 focus:ring-[#729BA3]/20 outline-none transition-all text-[#1B3A4B]"
                   placeholder="John Doe"
                 />
@@ -51,6 +63,7 @@ export default function SignupPage() {
                 <label className="text-sm font-semibold text-[#1B3A4B]">Email Address</label>
                 <input 
                   type="email" 
+                  required
                   className="w-full px-4 py-3 rounded-lg bg-white border border-[#D1B18B]/30 focus:border-[#729BA3] focus:ring-2 focus:ring-[#729BA3]/20 outline-none transition-all text-[#1B3A4B]"
                   placeholder="john@example.com"
                 />
@@ -60,10 +73,14 @@ export default function SignupPage() {
             <div className="grid grid-cols-2 gap-4">
                <div className="space-y-2">
                  <label className="text-sm font-semibold text-[#1B3A4B]">Target Role</label>
-                 <select className="w-full px-4 py-3 rounded-lg bg-white border border-[#D1B18B]/30 outline-none text-[#1B3A4B]">
-                   <option>Junior Backend Developer</option>
-                   <option>Frontend Developer</option>
-                   <option>Data Scientist</option>
+                 <select 
+                    value={formData.role}
+                    onChange={(e) => setFormData({...formData, role: e.target.value})}
+                    className="w-full px-4 py-3 rounded-lg bg-white border border-[#D1B18B]/30 outline-none text-[#1B3A4B]"
+                 >
+                   <option value="Junior Backend Developer">Junior Backend Developer</option>
+                   <option value="Frontend Developer">Frontend Developer</option>
+                   <option value="Data Scientist">Data Scientist</option>
                  </select>
                </div>
                <div className="space-y-2">
@@ -87,9 +104,9 @@ export default function SignupPage() {
                </div>
             </div>
 
-            <Link href="/analyze" className="block w-full bg-[#1B3A4B] hover:bg-[#2E5A74] text-white text-center font-bold py-4 rounded-lg shadow-lg hover:shadow-xl transition-all transform active:scale-95">
+            <button type="submit" className="block w-full bg-[#1B3A4B] hover:bg-[#2E5A74] text-white text-center font-bold py-4 rounded-lg shadow-lg hover:shadow-xl transition-all transform active:scale-95 cursor-pointer">
               Sign Up
-            </Link>
+            </button>
           </form>
         </div>
       </div>
