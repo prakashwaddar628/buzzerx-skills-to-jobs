@@ -1,3 +1,6 @@
+import ForStudents from "@/components/landing/ForStudents";
+import ForEmployers from "@/components/landing/ForEmployers";
+import CTA from "@/components/landing/CTA";
 import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa6";
 
@@ -126,6 +129,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <ForStudents />
+      <ForEmployers />
+      <CTA />
+
 
       {/* ================= CTA ================= */}
       <section className="py-24 bg-gray-900 text-white text-center">
