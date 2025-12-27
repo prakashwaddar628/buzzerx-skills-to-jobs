@@ -21,6 +21,8 @@
   }
 }
 
+/* FIX APPLIED BELOW: Switched from purple to your Cream/Navy palette */
 body {
-  background-color: var(--color-purple-300);
+  background-color: #F7EFE7; /* Vintage Cream */
+  color: #1B3A4B;           /* Deep Navy */
 }

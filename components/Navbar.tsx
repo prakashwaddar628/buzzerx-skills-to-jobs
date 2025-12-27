@@ -1,33 +1,50 @@
-import Link from "next/link";
+import React from 'react';
+import Link from 'next/link';
 
-export default function Navbar() {
+const Navbar = () => {
   return (
-    <header className="sticky top-0 z-50 bg-white/70 backdrop-blur border-b border-slate-200">
-      <nav className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+    <nav className="fixed top-0 w-full z-50 bg-[#F7EFE7]/90 backdrop-blur-md border-b border-[#2E5A74]/10 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-20">
+          {/* Logo */}
+          <div className="flex-shrink-0 flex items-center cursor-pointer">
+            <span className="text-2xl font-bold text-[#1B3A4B] tracking-tight hover:text-[#729BA3] transition-colors">
+              DevPath
+            </span>
+          </div>
 
-        {/* Brand */}
-        <Link
-          href="/"
-          className="text-xl font-extrabold tracking-tight text-slate-900"
-        >
-          DevPath
-        </Link>
+          {/* Desktop Menu - IDs must match sections */}
+          <div className="hidden md:flex items-center space-x-8">
+            <Link href="#how-it-works" className="text-[#2E5A74] hover:text-[#729BA3] font-medium transition-colors">
+              How it works
+            </Link>
+            <Link href="#students" className="text-[#2E5A74] hover:text-[#729BA3] font-medium transition-colors">
+              Students
+            </Link>
+            <Link href="#employers" className="text-[#2E5A74] hover:text-[#729BA3] font-medium transition-colors">
+              Employers
+            </Link>
+          </div>
 
-        {/* Nav links */}
-        <div className="hidden md:flex items-center gap-8 text-base text-[#5F6F73]">
-          <a href="#how" className="hover:text-slate-900">How it works</a>
-          <a href="#students" className="hover:text-slate-900">Students</a>
-          <a href="#employers" className="hover:text-slate-900">Employers</a>
+          {/* CTA Button */}
+          <div className="hidden md:flex">
+            <button className="bg-[#729BA3] hover:bg-[#2E5A74] text-white px-6 py-2.5 rounded-full font-semibold transition-all shadow-lg shadow-[#729BA3]/20 hover:scale-105 active:scale-95">
+              Get Started
+            </button>
+          </div>
+          
+          {/* Mobile menu icon */}
+          <div className="md:hidden flex items-center">
+            <button className="text-[#1B3A4B]">
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+          </div>
         </div>
-
-        {/* CTA */}
-        <Link
-          href="/signup"
-          className="px-5 py-2.5 rounded-full bg-slate-900 text-white text-base font-bold hover:bg-slate-800 transition"
-        >
-          Get Started
-        </Link>
-      </nav>
-    </header>
+      </div>
+    </nav>
   );
-}
+};
+
+export default Navbar;
