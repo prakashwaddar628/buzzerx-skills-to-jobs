@@ -3,6 +3,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AppNavbar from '@/components/AppNavbar';
+import Footer from '@/components/landing/Footer';
 
 // Define simulated data for different roles
 const roleData: Record<string, { strengths: string[], gaps: string[], recommendation: string }> = {
@@ -131,6 +132,7 @@ function AnalyzeContent() {
           </Link>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

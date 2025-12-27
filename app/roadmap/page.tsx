@@ -3,6 +3,7 @@ import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import AppNavbar from '@/components/AppNavbar';
+import Footer from '@/components/landing/Footer';
 
 // Data: Custom Roadmaps for each role
 const roadmapData: Record<string, { title: string, weeks: { id: number, title: string, desc: string, tasks: string[] }[] }> = {
@@ -118,6 +119,7 @@ function RoadmapContent() {
           </Link>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

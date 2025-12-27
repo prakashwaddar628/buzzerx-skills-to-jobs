@@ -2,6 +2,7 @@
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AppNavbar from '@/components/AppNavbar';
+import Footer from '@/components/landing/Footer';
 
 // Data: Custom Jobs for each role
 const jobData: Record<string, { title: string, company: string, match: string, skills: string[], location: string, color: string, letter: string }[]> = {
@@ -74,6 +75,7 @@ function MatchContent() {
 
         </div>
       </div>
+      <Footer />
     </div>
   );
 }
