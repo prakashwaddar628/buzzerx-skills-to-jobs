@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 
 const CTA = () => {
   return (
@@ -10,13 +11,22 @@ const CTA = () => {
         <p className="text-xl text-[#1B3A4B]/80 mb-10 max-w-2xl mx-auto">
           Turn your learning into verifying skills. Join the platform powered by Microsoft Azure AI.
         </p>
+        
+        {/* FIXED: Buttons are now Links with explicit cursor pointers */}
         <div className="flex flex-col sm:flex-row justify-center gap-4">
-          <button className="bg-[#1B3A4B] text-white px-8 py-4 rounded-full font-bold hover:bg-[#2E5A74] transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95">
+          <Link 
+            href="/signup" 
+            className="inline-block bg-[#1B3A4B] text-white px-8 py-4 rounded-full font-bold hover:bg-[#2E5A74] transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 active:scale-95 cursor-pointer"
+          >
             Get Early Access
-          </button>
-          <button className="bg-white/50 text-[#1B3A4B] border border-[#1B3A4B]/10 px-8 py-4 rounded-full font-bold hover:bg-white transition-all active:scale-95">
+          </Link>
+          
+          <Link 
+            href="/analyze" 
+            className="inline-block bg-white/50 text-[#1B3A4B] border border-[#1B3A4B]/10 px-8 py-4 rounded-full font-bold hover:bg-white transition-all active:scale-95 cursor-pointer"
+          >
             View Demo
-          </button>
+          </Link>
         </div>
       </div>
       

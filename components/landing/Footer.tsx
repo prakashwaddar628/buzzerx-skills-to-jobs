@@ -3,7 +3,8 @@ import Link from 'next/link';
 
 const Footer = () => {
   return (
-    <footer className="bg-[#1B3A4B] text-[#F7EFE7] border-t border-[#F7EFE7]/10 pt-16 pb-8">
+    // FIX: Added 'relative z-50' to ensure Footer sits ON TOP of any previous section's background effects
+    <footer className="relative z-50 bg-[#1B3A4B] text-[#F7EFE7] border-t border-[#F7EFE7]/10 pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
           
@@ -19,18 +20,19 @@ const Footer = () => {
           <div>
             <h4 className="text-white font-semibold mb-4">Product</h4>
             <ul className="space-y-2 text-sm text-[#F7EFE7]/70">
-              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors">Demo</Link></li>
-              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors">Get Started</Link></li>
-              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors">Pricing</Link></li>
+              {/* FIX: Wired to actual pages */}
+              <li><Link href="/analyze" className="hover:text-[#D1B18B] transition-colors cursor-pointer">Demo</Link></li>
+              <li><Link href="/signup" className="hover:text-[#D1B18B] transition-colors cursor-pointer">Get Started</Link></li>
+              <li><Link href="/roadmap" className="hover:text-[#D1B18B] transition-colors cursor-pointer">Roadmap</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-4">Company</h4>
             <ul className="space-y-2 text-sm text-[#F7EFE7]/70">
-              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors">About</Link></li>
-              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors">Careers</Link></li>
-              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors">Contact</Link></li>
+              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors cursor-pointer">About</Link></li>
+              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors cursor-pointer">Careers</Link></li>
+              <li><Link href="#" className="hover:text-[#D1B18B] transition-colors cursor-pointer">Contact</Link></li>
             </ul>
           </div>
 
@@ -48,8 +50,9 @@ const Footer = () => {
         <div className="border-t border-[#F7EFE7]/10 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-[#F7EFE7]/40">
           <p>© 2025 BuzzerX • Built for Imagine Cup</p>
           <div className="flex space-x-6 mt-4 md:mt-0">
-             <a href="#" className="hover:text-[#D1B18B]">Twitter</a>
-             <a href="#" className="hover:text-[#D1B18B]">LinkedIn</a>
+             {/* FIX: External links with cursor-pointer */}
+             <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#D1B18B] transition-colors cursor-pointer">Twitter</a>
+             <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#D1B18B] transition-colors cursor-pointer">LinkedIn</a>
           </div>
         </div>
       </div>

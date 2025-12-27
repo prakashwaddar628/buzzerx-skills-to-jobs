@@ -30,8 +30,13 @@ const Navbar = () => {
             </Link>
           </div>
 
-          {/* CTA Button - WIRED TO SIGNUP */}
-          <div className="hidden md:flex">
+          {/* Buttons Group */}
+          <div className="hidden md:flex items-center space-x-6">
+            {/* NEW LOGIN LINK */}
+            <Link href="/login" className="text-[#1B3A4B] font-semibold hover:text-[#729BA3] transition-colors">
+              Log in
+            </Link>
+            
             <Link href="/signup" className="bg-[#729BA3] hover:bg-[#2E5A74] text-white px-6 py-2.5 rounded-full font-semibold transition-all shadow-lg shadow-[#729BA3]/20 hover:scale-105 active:scale-95">
               Get Started
             </Link>
@@ -65,9 +70,14 @@ const Navbar = () => {
             <Link href="#employers" onClick={() => setIsOpen(false)} className="block px-3 py-2 text-[#2E5A74] font-medium hover:bg-[#1B3A4B]/5 rounded-md">
               Employers
             </Link>
-            <Link href="/signup" onClick={() => setIsOpen(false)} className="block w-full text-center mt-4 bg-[#729BA3] text-white px-6 py-3 rounded-full font-bold">
-              Get Started
-            </Link>
+            <div className="border-t border-[#1B3A4B]/10 my-2 pt-2">
+              <Link href="/login" onClick={() => setIsOpen(false)} className="block px-3 py-2 text-[#1B3A4B] font-bold text-center">
+                Log in
+              </Link>
+              <Link href="/signup" onClick={() => setIsOpen(false)} className="block w-full text-center mt-2 bg-[#729BA3] text-white px-6 py-3 rounded-full font-bold">
+                Get Started
+              </Link>
+            </div>
           </div>
         </div>
       )}

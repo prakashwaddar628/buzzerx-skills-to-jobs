@@ -37,9 +37,13 @@ const ForEmployers = () => {
             </div>
 
             <div className="mt-10">
-              <button className="bg-[#1B3A4B] text-white px-8 py-3 rounded-lg font-semibold hover:bg-[#2E5A74] transition-all shadow-lg shadow-[#1B3A4B]/20 hover:shadow-none transform active:scale-95">
+              {/* FIXED: Added 'a' tag with mailto and cursor-pointer */}
+              <a 
+                href="mailto:partners@devpath.com" 
+                className="inline-block bg-[#1B3A4B] text-white px-8 py-3 rounded-lg font-semibold hover:bg-[#2E5A74] transition-all shadow-lg shadow-[#1B3A4B]/20 hover:shadow-none transform active:scale-95 cursor-pointer"
+              >
                 Partner with us
-              </button>
+              </a>
             </div>
           </div>
 

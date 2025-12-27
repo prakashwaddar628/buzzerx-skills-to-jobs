@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 
 const ForStudents = () => {
   return (
@@ -15,7 +16,7 @@ const ForStudents = () => {
               Built for students who want <span className="text-[#D1B18B]">real jobs.</span>
             </h2>
             <p className="text-lg text-[#F7EFE7]/80 mb-8 leading-relaxed">
-              Stop guessing what to learn. DevPath turns your effort into verified skills that companies actually trust.
+              Stop guessing what to learn. DevPath turns your effort into verified skills that companies actually trust. We bridge the gap between academic theory and industry reality.
             </p>
             
             <ul className="space-y-4 mb-8">
@@ -31,18 +32,21 @@ const ForStudents = () => {
               ))}
             </ul>
 
-            <button className="text-[#D1B18B] hover:text-white font-semibold flex items-center gap-2 transition-colors group">
+            {/* FIXED: Turned this into a functional Link */}
+            <Link 
+              href="/roadmap" 
+              className="inline-flex items-center gap-2 text-[#D1B18B] hover:text-white font-semibold transition-colors group cursor-pointer"
+            >
               Learn more about student paths 
               <span className="group-hover:translate-x-1 transition-transform">&rarr;</span>
-            </button>
+            </Link>
           </div>
 
-          {/* Graphic */}
+          {/* Graphic/Visual Placeholder */}
           <div className="lg:w-1/2 w-full">
             <div className="relative rounded-2xl bg-[#1B3A4B] p-2 border border-[#729BA3]/30 shadow-2xl transform rotate-1 hover:rotate-0 transition-transform duration-500">
               <div className="bg-[#1B3A4B] rounded-xl overflow-hidden aspect-video relative flex items-center justify-center border border-white/5">
                 <div className="text-center w-full px-8">
-                   {/* Abstract UI representation */}
                    <div className="w-16 h-16 rounded-full bg-[#729BA3]/20 mx-auto mb-4 animate-pulse flex items-center justify-center text-[#729BA3]">
                       Code
                    </div>

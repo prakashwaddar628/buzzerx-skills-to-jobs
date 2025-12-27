@@ -33,7 +33,8 @@ export default function SignupPage() {
         <div className="w-full max-w-md">
           <div className="mb-8">
              <h2 className="text-3xl font-bold text-[#1B3A4B] mb-2">Create your account</h2>
-             <p className="text-[#2E5A74]">Already have an account? <Link href="#" className="text-[#729BA3] font-semibold hover:underline">Log in</Link></p>
+             {/* FIX: Link href is now /login */}
+             <p className="text-[#2E5A74]">Already have an account? <Link href="/login" className="text-[#729BA3] font-semibold hover:underline">Log in</Link></p>
           </div>
 
           <form className="space-y-5">
