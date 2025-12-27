@@ -17,7 +17,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       {/* FORCE background to Cream #F7EFE7 and text to Navy #1B3A4B */}
-      <body className={`${inter.className} bg-[#F7EFE7] text-[#1B3A4B] antialiased selection:bg-[#729BA3] selection:text-white`}>
+      <body
+        className={`${inter.className} bg-[#F7EFE7] text-[#1B3A4B] antialiased selection:bg-[#729BA3] selection:text-white`}
+      >
         {children}
       </body>
     </html>

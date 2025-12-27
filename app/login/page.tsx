@@ -4,29 +4,89 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FaEye, FaEyeSlash, FaGithub, FaGoogle } from "react-icons/fa";
+import { toast } from "react-toastify";
 
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // State for form inputs
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+
+  // Dummy users database
+  const users = [
+    {
+      email: "admin@admin.com",
+      password: "Admin@123",
+      name: "Admin User",
+    },
+    {
+      email: "dev@dev.com",
+      password: "Dev@123",
+      name: "Developer",
+    },
+  ];
+
+  // Handle Input Changes
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.id]: e.target.value });
+  };
+
   // Function to handle standard email login
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate API call delay
+
+    // Simulate Network Delay
     setTimeout(() => {
-      router.push("/analyze");
-    }, 1000);
+      // Check if user exists
+      const foundUser = users.find(
+        (u) => u.email === formData.email && u.password === formData.password
+      );
+
+      if (foundUser) {
+        localStorage.setItem(
+          "user_session",
+          JSON.stringify({
+            email: foundUser.email,
+            name: foundUser.name,
+            isLoggedIn: true,
+            loginTime: new Date().toISOString(),
+          })
+        );
+
+        toast.success(`Welcome back, ${foundUser.name}!`);
+        router.push("/");
+      } else {
+        toast.error("Invalid email or password. Please try again.");
+        setLoading(false);
+      }
+    }, 1500);
   };
 
   // Function to simulate Social Login
   const handleSocialLogin = (provider: string) => {
     setLoading(true);
+
+    // Future integration: Firebase/NextAuth logic goes here
+
     setTimeout(() => {
-      console.log(`Logged in with ${provider}`);
-      router.push("/analyze");
-    }, 800);
+      // Simulating a successful social login
+      const mockSocialUser = {
+        email: `user@${provider.toLowerCase()}.com`,
+        name: `${provider} User`,
+        isLoggedIn: true,
+        provider: provider,
+      };
+
+      localStorage.setItem("user_session", JSON.stringify(mockSocialUser));
+      toast.success(`Successfully logged in with ${provider}`);
+      router.push("/");
+    }, 1500);
   };
 
   return (
@@ -99,6 +159,8 @@ export default function LoginPage() {
                 id="email"
                 type="email"
                 required
+                value={formData.email}
+                onChange={handleChange}
                 className="w-full px-4 py-3 rounded-xl bg-white border border-[#D1B18B]/40 focus:border-[#1B3A4B] focus:ring-1 focus:ring-[#1B3A4B] outline-none transition-all text-[#1B3A4B] placeholder:text-[#1B3A4B]/30"
                 placeholder="name@company.com"
               />
@@ -125,6 +187,8 @@ export default function LoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   required
+                  value={formData.password}
+                  onChange={handleChange}
                   className="w-full px-4 py-3 rounded-xl bg-white border border-[#D1B18B]/40 focus:border-[#1B3A4B] focus:ring-1 focus:ring-[#1B3A4B] outline-none transition-all text-[#1B3A4B] placeholder:text-[#1B3A4B]/30 pr-10"
                   placeholder="••••••••"
                 />
