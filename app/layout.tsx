@@ -1,3 +1,6 @@
+import 'react-toastify/dist/ReactToastify.css'; 
+import { ToastContainer } from 'react-toastify'; 
+
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
@@ -21,6 +24,7 @@ export default function RootLayout({
         className={`${inter.className} bg-[#F7EFE7] text-[#1B3A4B] antialiased selection:bg-[#729BA3] selection:text-white`}
       >
         {children}
+        <ToastContainer />
       </body>
     </html>
   );
