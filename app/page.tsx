@@ -4,12 +4,12 @@ import ForStudents from "@/components/landing/ForStudents";
 import ForEmployers from "@/components/landing/ForEmployers";
 import CTA from "@/components/landing/CTA";
 import Footer from "@/components/landing/Footer";
-import AppNavbar from "@/components/AppNavbar";
+import Navbar from "@/components/Navbar";
 
 export default function Home() {
   return (
     <main className="min-h-screen flex flex-col">
-      <AppNavbar />
+      <Navbar />
       <Hero />
       <HowItWorks />
       <ForStudents />
