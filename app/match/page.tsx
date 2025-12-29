@@ -6,6 +6,15 @@ import Footer from "@/components/landing/Footer";
 import { toast } from "react-toastify";
 import { FaBriefcase, FaMagic } from "react-icons/fa";
 
+const SKILL_WEIGHTS: Record<string, number> = {
+  Python: 2,
+  FastAPI: 2,
+  PostgreSQL: 1.5,
+  "REST APIs": 1.5,
+  Docker: 1.2,
+  Git: 1,
+};
+
 interface Job {
   id: string;
   title: string;
@@ -57,22 +66,42 @@ export default function MatchPage() {
 
       setSkills(extractedSkills);
       const enrichedMatches = matches.map((job: Job) => {
-        const matchedSkills = job.requiredSkills.filter((skill) =>
+        const required = job.requiredSkills || [];
+
+        const matchedSkills = required.filter((skill) =>
           extractedSkills.includes(skill)
         );
 
-        const skillMatchPercentage = Math.round(
-          (matchedSkills.length / job.requiredSkills.length) * 100
+        const skillMatchRatio =
+          required.length === 1 ? 0 : matchedSkills.length / required.length;
+
+        let weightedScore = 0;
+        matchedSkills.forEach((skill) => {
+          weightedScore += SKILL_WEIGHTS[skill] || 1;
+        });
+
+        const maxPossibleWeight = required.reduce(
+          (sum, skill) => sum + (SKILL_WEIGHTS[skill] || 1),
+          0
         );
+
+        const weightedSkillRatio =
+          maxPossibleWeight === 0 ? 0 : weightedScore / maxPossibleWeight;
+
+        const azureScore = job["@search.score"] || 0;
+
+        const finalScore =
+          azureScore * 0.5 + skillMatchRatio * 0.4 + weightedSkillRatio * 0.1;
 
         return {
           ...job,
           matchedSkills,
-          skillMatchPercentage,
-          finalScore: (job["@search.score"] || 0) * skillMatchPercentage,
+          skillMatchPercentage: Math.round(skillMatchRatio * 100),
+          finalScore: Number(finalScore.toFixed(2)),
         };
       });
 
+      enrichedMatches.sort((a, b) => b.finalScore - a.finalScore);
       setResults(enrichedMatches);
 
       if (matches.length === 0) {
@@ -167,9 +196,9 @@ export default function MatchPage() {
                 AI Extracted Skills:
               </p>
               <div className="flex flex-wrap gap-2">
-                {skills.map((skill, i) => (
+                {skills.map((skill) => (
                   <span
-                    key={i}
+                    key={skill}
                     className="bg-[#1B3A4B]/5 text-[#1B3A4B] px-3 py-1 rounded-full text-xs font-semibold border border-[#1B3A4B]/10"
                   >
                     {skill}
@@ -274,18 +303,16 @@ export default function MatchPage() {
                         Also Requires
                       </p>
                       <div className="flex gap-1.5 flex-wrap">
-                        {job.requiredSkills
+                        {(job.requiredSkills || [])
                           .filter((s) => !job.matchedSkills.includes(s))
-                          .slice(0, 4) // Limit to keep card clean
+                          .slice(0, 4)
                           .map((skill, i) => (
-                            <span
-                              key={i}
-                              className="px-2 py-0.5 bg-gray-50 text-gray-500 border border-gray-100 rounded text-[11px] font-medium"
-                            >
+                            <span key={i} className="px-2 py-0.5 ...">
                               {skill}
                             </span>
                           ))}
-                        {job.requiredSkills.length || 0 - job.matchedSkills.length || 0 >
+
+                        {job.requiredSkills.length - job.matchedSkills.length >
                           4 && (
                           <span className="text-[10px] text-gray-400 self-center">
                             +
