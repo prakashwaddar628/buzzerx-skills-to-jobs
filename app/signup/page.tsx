@@ -16,7 +16,7 @@ export default function SignupPage() {
     fullName: "",
     email: "",
     password: "",
-    role: "Junior Backend Developer",
+    role: "",
     github: "",
   });
 
@@ -37,35 +37,25 @@ export default function SignupPage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSignup = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+  async function handleSignup() {
+    const res = await fetch("/api/auth/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        formData
+      }),
+    });
 
-    setTimeout(() => {
-      const userExists = existingUsers.some(
-        (u) => u.email.toLowerCase() === formData.email.toLowerCase()
-      );
+    const data = await res.json();
 
-      if (userExists) {
-        toast.error("An account with this email already exists.");
-        setLoading(false);
-        return;
-      }
+    if (!res.ok) {
+      toast.error(data.error);
+      return;
+    }
 
-      const newUser = {
-        name: formData.fullName,
-        email: formData.email,
-        role: formData.role,
-        isLoggedIn: true,
-        loginTime: new Date().toISOString(),
-      };
-
-      localStorage.setItem("user_session", JSON.stringify(newUser));
-
-      toast.success("Account created successfully!");
-      router.push(`/login`);
-    }, 1500);
-  };
+    toast.success("Account created!");
+    router.push("/");
+  }
 
   return (
     <div className="min-h-screen flex bg-[#F7EFE7] selection:bg-[#1B3A4B] selection:text-[#F7EFE7]">

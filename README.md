@@ -5,3 +5,28 @@ It helps students from tier-2 and tier-3 cities move from scattered learning
 to personalized roadmaps and real internship opportunities.
 
 Built for Microsoft Imagine Cup 2026.
+
+## SignUp Architecture
+    Signup Page (Frontend)
+            ↓
+    POST /api/auth/signup
+            ↓
+    Azure SQL Database
+            ├── users
+            └── student_profiles
+
+## Analyze resume
+Resume PDF → Azure AI Vision / Document Intelligence
+           → Extract text
+           → Azure AI Language (skills)
+
+## Used Azure services
+        Azure SQL           user + profile data
+        Azure Blob Storage  resume PDFs
+        Azure AI Language   skill extraction
+        Azure AI Search     matching
+
+## storage
+        Azure SQL           → user data
+        Azure Blob Storage  → resume PDFs
+        Azure AI (later)    → analysis
