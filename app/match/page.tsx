@@ -101,7 +101,7 @@ export default function MatchPage() {
         };
       });
 
-      enrichedMatches.sort((a, b) => b.finalScore - a.finalScore);
+      enrichedMatches.sort((a: Job, b: Job) => b.finalScore - a.finalScore);
       setResults(enrichedMatches);
 
       if (matches.length === 0) {

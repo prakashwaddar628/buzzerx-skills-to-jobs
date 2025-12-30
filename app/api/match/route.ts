@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
       extractedSkills: skills,
       matches: results,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error(error);
     return NextResponse.json(
       { error: "Failed to match opportunities" },
