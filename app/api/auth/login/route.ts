@@ -1,3 +1,5 @@
+import jwt from "jsonwebtoken";
+import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Connection, Request as SqlRequest, TYPES } from "tedious";
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
         },
       },
       options: {
-        database: process.env.AZURE_SQL_DATABASE!,
+        database: process.env.AZURE_SQL_DATABASE!, 
         encrypt: true,
         trustServerCertificate: true,
       },
@@ -80,16 +82,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // --- JWT Generation ---
+    const token = jwt.sign(
+      {
+        userId: user.id,
+        email,
+      },
+      process.env.JWT_SECRET!,
+      { expiresIn: "7d" }
+    );
+
+    // --- Set Cookie ---
+    const cookieStore = await cookies();
+    cookieStore.set("auth_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
+    // --- Return Response ---
     return NextResponse.json({
       success: true,
-      userId: user.id,
+      user: {
+        userId: user.id,
+        email: email
+      }
     });
+
   } catch (err: unknown) {
     console.error("Login error:", err);
-    return NextResponse.json(
-      { error: "Login failed" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Login failed" }, { status: 500 });
   } finally {
     if (connection) connection.close();
   }

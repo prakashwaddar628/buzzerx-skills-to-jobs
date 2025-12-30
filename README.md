@@ -49,3 +49,7 @@ Resume PDF → Azure AI Vision / Document Intelligence
    Create session / JWT
       ↓
    Redirect to /analyze
+
+## JWT
+```
+npm install jsonwebtoken
