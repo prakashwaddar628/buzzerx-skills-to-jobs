@@ -7,13 +7,21 @@ to personalized roadmaps and real internship opportunities.
 Built for Microsoft Imagine Cup 2026.
 
 ## SignUp Architecture
-    Signup Page (Frontend)
-            ↓
-    POST /api/auth/signup
-            ↓
-    Azure SQL Database
-            ├── users
-            └── student_profiles
+        User Signup Page
+           ↓
+        FormData (text + resume.pdf)
+           ↓
+        /api/auth/signup (Next.js API)
+           ↓
+        1. Upload resume → Azure Blob Storage
+        2. Save user → Azure SQL
+        3. Store resumeBlobUrl in DB
+           ↓
+        Return success
+## Required
+```
+   npm install @azure/storage-blob bcrypt tedious
+
 
 ## Analyze resume
 Resume PDF → Azure AI Vision / Document Intelligence

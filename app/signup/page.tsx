@@ -10,8 +10,9 @@ export default function SignupPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [resume, setResume] = useState<File | null>(null);
 
-  // State to capture form data
+  // form data
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -20,33 +21,34 @@ export default function SignupPage() {
     github: "",
   });
 
-  const existingUsers = [
-    {
-      email: "admin@admin.com",
-      name: "Admin User",
-    },
-    {
-      email: "dev@dev.com",
-      name: "Developer",
-    },
-  ];
-
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  async function handleSignup() {
+  async function handleSignup(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+
+    const form = new FormData();
+    form.append("fullName", formData.fullName);
+    form.append("email", formData.email);
+    form.append("password", formData.password);
+    form.append("role", formData.role);
+    form.append("github", formData.github);
+
+    if (resume) {
+      form.append("resume", resume);
+    }
+
     const res = await fetch("/api/auth/signup", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        formData
-      }),
+      body: form,
     });
 
     const data = await res.json();
+    setLoading(false);
 
     if (!res.ok) {
       toast.error(data.error);
@@ -116,7 +118,13 @@ export default function SignupPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSignup} className="space-y-5">
+          <form
+            onSubmit={handleSignup}
+            className="space-y-5"
+            action="/api/signup"
+            method="POST"
+            encType="multipart/form-data"
+          >
             {/* Name & Email Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -243,7 +251,14 @@ export default function SignupPage() {
               <label className="text-sm font-medium text-[#1B3A4B]">
                 Resume / CV (Optional)
               </label>
-              <div className="border-2 border-dashed border-[#D1B18B]/50 rounded-xl p-6 text-center cursor-pointer hover:bg-[#1B3A4B]/5 hover:border-[#1B3A4B]/30 transition-all bg-white/50 group">
+
+              <label className="border-2 border-dashed border-[#D1B18B]/50 rounded-xl p-4 text-center cursor-pointer hover:bg-[#1B3A4B]/5 transition-all bg-white/50 block">
+                <input
+                  type="file"
+                  accept=".pdf"
+                  hidden
+                  onChange={(e) => setResume(e.target.files?.[0] || null)}
+                />
                 <div className="w-10 h-10 bg-[#1B3A4B]/10 text-[#1B3A4B] rounded-full flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                   <svg
                     className="w-5 h-5"
@@ -259,13 +274,13 @@ export default function SignupPage() {
                     />
                   </svg>
                 </div>
-                <p className="text-[#1B3A4B] font-medium text-sm">
-                  Click to upload or drag and drop
+                <p className="text-sm text-[#1B3A4B] font-medium">
+                  {resume ? resume.name : "Click to upload PDF resume"}
                 </p>
                 <p className="text-xs text-[#2E5A74]/70 mt-1">
-                  PDF or DOC up to 10MB
+                  Max 10MB • PDF only
                 </p>
-              </div>
+              </label>
             </div>
 
             <button
