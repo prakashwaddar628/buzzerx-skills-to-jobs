@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
         },
       },
       options: {
-        database: process.env.AZURE_SQL_DB!,
+        database: process.env.AZURE_SQL_DATABASE!,
         encrypt: true,
         trustServerCertificate: true,
       },
@@ -93,17 +93,20 @@ export async function POST(req: NextRequest) {
 
     /* ---------------- Check duplicate email ---------------- */
     const emailCheck = await new Promise<boolean>((resolve, reject) => {
+      let exists = false;
+
       const checkReq = new SqlRequest(
-        "SELECT COUNT(*) as count FROM dbo.Users WHERE Email = @email",
+        "SELECT COUNT(*) AS count FROM dbo.Users WHERE Email = @email",
         (err) => {
           if (err) reject(err);
+          else resolve(exists);
         }
       );
 
       checkReq.addParameter("email", TYPES.NVarChar, email);
 
       checkReq.on("row", (columns) => {
-        resolve(columns[0].value > 0);
+        exists = columns[0].value > 0;
       });
 
       connection!.execSql(checkReq);
@@ -138,7 +141,10 @@ export async function POST(req: NextRequest) {
       connection!.execSql(insertReq);
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({
+      success: true,
+      message: "Account created successfully",
+    });
   } catch (err) {
     console.error("Signup Error:", err);
     return NextResponse.json({ error: "Signup failed" }, { status: 500 });
