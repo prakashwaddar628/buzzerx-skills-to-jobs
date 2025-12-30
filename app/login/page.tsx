@@ -17,77 +17,62 @@ export default function LoginPage() {
     password: "",
   });
 
-  // Dummy users database
-  const users = [
-    {
-      email: "admin@admin.com",
-      password: "Admin@123",
-      name: "Admin User",
-    },
-    {
-      email: "dev@dev.com",
-      password: "Dev@123",
-      name: "Developer",
-    },
-  ];
-
   // Handle Input Changes
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.id]: e.target.value });
   };
 
   // Function to handle standard email login
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    // Simulate Network Delay
-    setTimeout(() => {
-      // Check if user exists
-      const foundUser = users.find(
-        (u) => u.email === formData.email && u.password === formData.password
+    if (!formData.email || !formData.password) {
+      toast.error("Please enter email and password");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.error || "Login failed");
+        setLoading(false);
+        return;
+      }
+
+      // Temporary session (we will replace with JWT/cookies later)
+      localStorage.setItem(
+        "user_session",
+        JSON.stringify({
+          userId: data.userId,
+          email: formData.email,
+          isLoggedIn: true,
+          loginTime: new Date().toISOString(),
+        })
       );
 
-      if (foundUser) {
-        localStorage.setItem(
-          "user_session",
-          JSON.stringify({
-            email: foundUser.email,
-            name: foundUser.name,
-            isLoggedIn: true,
-            loginTime: new Date().toISOString(),
-          })
-        );
-
-        toast.success(`Welcome back, ${foundUser.name}!`);
-        router.push("/");
-      } else {
-        toast.error("Invalid email or password. Please try again.");
-        setLoading(false);
-      }
-    }, 1500);
+      toast.success("Welcome back!");
+      router.push("/analyze");
+    } catch (err) {
+      toast.error("Something went wrong");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Function to simulate Social Login
-  const handleSocialLogin = (provider: string) => {
-    setLoading(true);
-
-    // Future integration: Firebase/NextAuth logic goes here
-
-    setTimeout(() => {
-      // Simulating a successful social login
-      const mockSocialUser = {
-        email: `user@${provider.toLowerCase()}.com`,
-        name: `${provider} User`,
-        isLoggedIn: true,
-        provider: provider,
-      };
-
-      localStorage.setItem("user_session", JSON.stringify(mockSocialUser));
-      toast.success(`Successfully logged in with ${provider}`);
-      router.push("/");
-    }, 1500);
-  };
 
   return (
     <div className="min-h-screen flex bg-[#F7EFE7] selection:bg-[#1B3A4B] selection:text-[#F7EFE7]">
@@ -241,38 +226,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          {/* Divider */}
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#D1B18B]/30"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-[#F7EFE7] text-[#1B3A4B]/60 font-medium">
-                Or continue with
-              </span>
-            </div>
-          </div>
-
-          {/* Social Buttons */}
-          <div className="grid grid-cols-2 gap-4">
-            <button
-              type="button"
-              onClick={() => handleSocialLogin("GitHub")}
-              className="flex items-center justify-center gap-2 px-4 py-3 border border-[#D1B18B]/40 rounded-xl bg-white hover:bg-[#F7EFE7] hover:border-[#1B3A4B] transition-all text-[#1B3A4B] font-semibold text-sm shadow-sm hover:shadow active:scale-[0.98]"
-            >
-              <FaGithub size={20} />
-              GitHub
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSocialLogin("Google")}
-              className="flex items-center justify-center gap-2 px-4 py-3 border border-[#D1B18B]/40 rounded-xl bg-white hover:bg-[#F7EFE7] hover:border-[#1B3A4B] transition-all text-[#1B3A4B] font-semibold text-sm shadow-sm hover:shadow active:scale-[0.98]"
-            >
-              <FaGoogle size={20} />
-              Google
-            </button>
-          </div>
         </div>
       </div>
     </div>

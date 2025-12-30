@@ -38,3 +38,14 @@ Resume PDF → Azure AI Vision / Document Intelligence
         Azure SQL           → user data
         Azure Blob Storage  → resume PDFs
         Azure AI (later)    → analysis
+
+## Login Flow
+   Login Page
+      ↓
+   POST /api/auth/login
+      ↓
+   Verify email + password (bcrypt.compare)
+      ↓
+   Create session / JWT
+      ↓
+   Redirect to /analyze
