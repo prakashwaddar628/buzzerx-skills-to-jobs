@@ -28,36 +28,65 @@ export default function SignupPage() {
   };
 
   async function handleSignup(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
+  e.preventDefault();
 
-    const form = new FormData();
-    form.append("fullName", formData.fullName);
-    form.append("email", formData.email);
-    form.append("password", formData.password);
-    form.append("role", formData.role);
-    form.append("github", formData.github);
+  // Basic validation
+  if (!formData.fullName || !formData.email || !formData.password) {
+    toast.error("Please fill all required fields");
+    return;
+  }
 
-    if (resume) {
-      form.append("resume", resume);
+  if (formData.password.length < 6) {
+    toast.error("Password must be at least 6 characters");
+    return;
+  }
+
+  if (resume) {
+    if (resume.type !== "application/pdf") {
+      toast.error("Resume must be a PDF file");
+      return;
     }
+    if (resume.size > 10 * 1024 * 1024) {
+      toast.error("Resume must be under 10MB");
+      return;
+    }
+  }
 
+  setLoading(true);
+
+  const form = new FormData();
+  form.append("fullName", formData.fullName);
+  form.append("email", formData.email);
+  form.append("password", formData.password);
+  form.append("role", formData.role);
+  form.append("github", formData.github);
+
+  if (resume) {
+    form.append("resume", resume);
+  }
+
+  try {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       body: form,
     });
 
     const data = await res.json();
-    setLoading(false);
 
     if (!res.ok) {
-      toast.error(data.error);
+      toast.error(data.error || "Signup failed");
       return;
     }
 
     toast.success("Account created!");
-    router.push("/");
+    router.push("/analyze");
+  } catch (err) {
+    toast.error("Something went wrong. Try again.");
+  } finally {
+    setLoading(false);
   }
+}
+
 
   return (
     <div className="min-h-screen flex bg-[#F7EFE7] selection:bg-[#1B3A4B] selection:text-[#F7EFE7]">
@@ -118,13 +147,7 @@ export default function SignupPage() {
             </p>
           </div>
 
-          <form
-            onSubmit={handleSignup}
-            className="space-y-5"
-            action="/api/signup"
-            method="POST"
-            encType="multipart/form-data"
-          >
+          <form onSubmit={handleSignup} className="space-y-5">
             {/* Name & Email Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
