@@ -72,3 +72,27 @@ Built for Microsoft Imagine Cup 2026.
          ↓
       Analyze API (strengths / gaps / score)
 
+**We treat both students and jobs as skill vectors.**
+## High Level Architecture
+      Student Resume
+         ↓
+      Skill Extraction (Hybrid AI)
+         ↓
+      Stored in Azure SQL
+         ↓
+      Azure AI Search Index (Jobs)
+         ↓
+      Semantic + Vector Matching
+         ↓
+      Ranked Job Matches
+
+## Example job document (JSON)
+   {
+     "id": "job-001",
+     "title": "Junior Backend Developer Intern",
+     "company": "Local Startup",
+     "location": "Karwar",
+     "type": "Internship",
+     "skills": ["python", "fastapi", "sql", "git", "docker"],
+     "description": "Work on APIs and backend systems using Python."
+   }

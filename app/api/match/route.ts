@@ -1,5 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
+interface JobDocument {
+  skills?: string[];
+  [key: string]: unknown;
+}
+
+interface ScoredJob extends JobDocument {
+  matchScore: number;
+}
+
 /* ---------------------------
    Azure AI Language
 ---------------------------- */
@@ -38,7 +47,7 @@ async function extractSkills(text: string): Promise<string[]> {
 /* ---------------------------
    Azure AI Search
 ---------------------------- */
-async function searchOpportunities(skills: string[]) {
+async function searchOpportunities(skills: string[]): Promise<JobDocument[]> {
   const query = skills.join(" ");
 
   const response = await fetch(
@@ -51,13 +60,16 @@ async function searchOpportunities(skills: string[]) {
       },
       body: JSON.stringify({
         search: query,
+        searchFields: "skills,description",
         top: 5,
       }),
     }
   );
 
   if (!response.ok) {
-    throw new Error("Azure AI Search request failed");
+    const errorText = await response.text();
+    console.error("Azure Search Error:", errorText);
+    throw new Error(errorText);
   }
 
   const data = await response.json();
@@ -65,28 +77,51 @@ async function searchOpportunities(skills: string[]) {
 }
 
 /* ---------------------------
-   POST /api/match
+   Unified POST Handler
 ---------------------------- */
 export async function POST(req: NextRequest) {
   try {
-    const { text } = await req.json();
+    const body = await req.json();
+    const { text } = body;
+    let { skills } = body;
 
-    if (!text) {
+    if (text && (!skills || skills.length === 0)) {
+      skills = await extractSkills(text);
+    }
+
+    if (!skills || skills.length === 0) {
       return NextResponse.json(
-        { error: "Text input is required" },
+        { error: "Provide 'text' to analyze or 'skills' array directly." },
         { status: 400 }
       );
     }
 
-    const skills = await extractSkills(text);
     const results = await searchOpportunities(skills);
 
+    const ranked = results
+      .map((job: JobDocument): ScoredJob => {
+        const jobSkills = Array.isArray(job.skills) ? job.skills : [];
+
+        const overlap = jobSkills.filter((s: string) =>
+          skills.includes(s)
+        ).length;
+
+        const totalSkills = jobSkills.length > 0 ? jobSkills.length : 1;
+
+        return {
+          ...job,
+          matchScore: Math.round((overlap / totalSkills) * 100),
+        };
+      })
+      .sort((a: ScoredJob, b: ScoredJob) => b.matchScore - a.matchScore);
+
+    // Final response
     return NextResponse.json({
       extractedSkills: skills,
-      matches: results,
+      matches: ranked,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Match API Error:", error);
     return NextResponse.json(
       { error: "Failed to match opportunities" },
       { status: 500 }
