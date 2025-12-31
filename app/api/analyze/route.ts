@@ -33,10 +33,12 @@ export async function POST(req: NextRequest) {
     const text = await extractTextFromPdf(resumeUrl);
 
     const extractedSkills = extractSkills(text);
-    const analysisResult: AnalysisResponse = generateMockAnalysis(role, extractedSkills);
+    const analysisResult: AnalysisResponse = generateMockAnalysis(
+      role,
+      extractedSkills
+    );
 
     return NextResponse.json(analysisResult);
-
   } catch (error) {
     console.error("Analysis Error:", error);
     return NextResponse.json(
@@ -46,35 +48,49 @@ export async function POST(req: NextRequest) {
   }
 }
 
-function generateMockAnalysis(role: string, userSkills: string[]): AnalysisResponse {
+function generateMockAnalysis(
+  role: string,
+  userSkills: string[]
+): AnalysisResponse {
   const commonRequiredSkills: Record<string, string[]> = {
     "Junior Backend Developer": ["Python", "SQL", "Git", "FastAPI", "Docker"],
     "Frontend Developer": ["React", "TypeScript", "Tailwind", "Next.js"],
     "Data Scientist": ["Python", "Pandas", "Machine Learning", "SQL"],
   };
 
-  const requiredSkills = commonRequiredSkills[role] || ["Python", "Communication", "Problem Solving"];
+  const requiredSkills = commonRequiredSkills[role] || [
+    "Python",
+    "Communication",
+    "Problem Solving",
+  ];
 
-  const lowerCaseUserSkills = userSkills.map(s => s.toLowerCase());
-  
-  const strengths = requiredSkills.filter(req => 
-    lowerCaseUserSkills.some(userSkill => userSkill.includes(req.toLowerCase()))
+  const lowerCaseUserSkills = userSkills.map((s) => s.toLowerCase());
+
+  const strengths = requiredSkills.filter((req) =>
+    lowerCaseUserSkills.some((userSkill) =>
+      userSkill.includes(req.toLowerCase())
+    )
   );
-  
-  const gaps = requiredSkills.filter(req => 
-    !lowerCaseUserSkills.some(userSkill => userSkill.includes(req.toLowerCase()))
+
+  const gaps = requiredSkills.filter(
+    (req) =>
+      !lowerCaseUserSkills.some((userSkill) =>
+        userSkill.includes(req.toLowerCase())
+      )
   );
 
   const totalpoints = requiredSkills.length;
-  const matchScore = totalpoints > 0 
-    ? Math.round((strengths.length / totalpoints) * 100) 
-    : 50;
+  const matchScore =
+    totalpoints > 0 ? Math.round((strengths.length / totalpoints) * 100) : 50;
 
   return {
     matchScore,
     strengths: strengths.length > 0 ? strengths : userSkills.slice(0, 3),
-    gaps: gaps.length > 0 ? gaps : ["Advanced System Design", "Cloud Architecture"],
-    recommendation: `To improve your fit for the ${role} position, focus on acquiring the missing skills listed above. Your foundation in ${strengths[0] || "coding"} is a good start.`
+    gaps:
+      gaps.length > 0 ? gaps : ["Advanced System Design", "Cloud Architecture"],
+    recommendation: `To improve your fit for the ${role} position, focus on acquiring the missing skills listed above. Your foundation in ${
+      strengths[0] || "coding"
+    } is a good start.`,
   };
 }
 
