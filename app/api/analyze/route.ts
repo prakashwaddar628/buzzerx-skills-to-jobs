@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { extractTextFromPdf } from "@/lib/resumeParser";
-import { extractSkills } from "@/lib/skillExtractor";
 import { Connection, Request as SqlRequest, TYPES } from "tedious";
+import { hybridExtractSkills } from "@/lib/hybridSkillExtractor";
 
 interface AnalysisResponse {
   matchScore: number;
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
 
     const text = await extractTextFromPdf(resumeUrl);
 
-    const extractedSkills = extractSkills(text);
+    const extractedSkills = await hybridExtractSkills(text);
     const analysisResult: AnalysisResponse = generateMockAnalysis(
       role,
       extractedSkills

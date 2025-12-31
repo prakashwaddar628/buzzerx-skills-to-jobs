@@ -23,6 +23,7 @@ Built for Microsoft Imagine Cup 2026.
    npm install @azure/storage-blob bcrypt tedious
    npm install pdf-parse
    npm install jsonwebtoken
+   npm install @azure/ai-text-analytics
 ```
 
 
