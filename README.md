@@ -53,3 +53,10 @@ Resume PDF → Azure AI Vision / Document Intelligence
 ## JWT
 ```
 npm install jsonwebtoken
+
+## Analyze Flow
+   UI (unchanged)
+    ↓
+   Analyze API (real logic)
+    ↓
+   Data source (resume / profile / later AI)
