@@ -21,13 +21,15 @@ Built for Microsoft Imagine Cup 2026.
 ## Required
 ```
    npm install @azure/storage-blob bcrypt tedious
+   npm install pdf-parse
+   npm install jsonwebtoken
 ```
 
 
 ## Analyze resume
-Resume PDF → Azure AI Vision / Document Intelligence
-           → Extract text
-           → Azure AI Language (skills)
+      Resume PDF → Azure AI Vision / Document Intelligence
+                 → Extract text
+                 → Azure AI Language (skills)
 
 ## Used Azure services
         Azure SQL           user + profile data
@@ -41,36 +43,31 @@ Resume PDF → Azure AI Vision / Document Intelligence
         Azure AI (later)    → analysis
 
 ## Login Flow
-   Login Page
-      ↓
-   POST /api/auth/login
-      ↓
-   Verify email + password (bcrypt.compare)
-      ↓
-   Create session / JWT
-      ↓
-   Redirect to /analyze
-
-## JWT
-```
-npm install jsonwebtoken
-```
+      Login Page
+         ↓
+      POST /api/auth/login
+         ↓
+      Verify email + password (bcrypt.compare)
+         ↓
+      Create session / JWT
+         ↓
+      Redirect to /analyze
 
 ## Analyze Flow
-   UI (unchanged)
-    ↓
-   Analyze API (real logic)
-    ↓
-   Data source (resume / profile / later AI)
+      UI (unchanged)
+       ↓
+      Analyze API (real logic)
+       ↓
+      Data source (resume / profile / later AI)
 
 ## Resume Parser
-   Resume PDF (Azure Blob)
-      ↓
-   Backend fetches PDF
-      ↓
-   Text extraction (PDF → text)
-      ↓
-   Skill extraction (rule-based now)
-      ↓
-   Analyze API (strengths / gaps / score)
+      Resume PDF (Azure Blob)
+         ↓
+      Backend fetches PDF
+         ↓
+      Text extraction (PDF → text)
+         ↓
+      Skill extraction (rule-based now)
+         ↓
+      Analyze API (strengths / gaps / score)
 

@@ -12,7 +12,7 @@ interface AnalysisData {
   recommendation: string;
 }
 
-export default function AnalyzeContent() {
+export default function AnalyzeContent({userId} : {userId: string}) {
   const searchParams = useSearchParams();
   const role = searchParams.get("role") || "Junior Backend Developer";
 
@@ -28,17 +28,18 @@ export default function AnalyzeContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role,
-          skills: ["python", "fastapi", "postgresql", "git"],
+          userId,
         }),
       });
+      if (!res.ok) {
+        throw new Error("Network response was not ok");
+      }
 
       const data = await res.json();
       setAnalysis(data);
-      setLoading(false);
     };
-
-    runAnalysis();
-  }, [role]);
+    if (userId) runAnalysis();
+  }, [role, userId]);
 
   if (loading) {
     return (
@@ -64,6 +65,7 @@ export default function AnalyzeContent() {
       </div>
     );
   }
+
 
   return (
     <div className="min-h-screen bg-[#F7EFE7]">
@@ -95,7 +97,7 @@ export default function AnalyzeContent() {
               Identified Strengths
             </h3>
             <div className="space-y-3">
-              {analysis?.strengths.map((skill: string) => (
+              {analysis?.strengths?.map((skill: string) => (
                 <div
                   key={skill}
                   className="flex items-center p-3 bg-green-50 rounded-lg border border-green-100"
@@ -126,7 +128,7 @@ export default function AnalyzeContent() {
               Missing Skills (Gaps)
             </h3>
             <div className="space-y-3">
-              {analysis?.gaps.map((skill: string) => (
+              {analysis?.gaps?.map((skill: string) => (
                 <div
                   key={skill}
                   className="flex items-center p-3 bg-red-50 rounded-lg border border-red-100"
