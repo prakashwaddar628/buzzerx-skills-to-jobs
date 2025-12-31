@@ -14,7 +14,7 @@ interface ScoredJob extends JobDocument {
 ---------------------------- */
 async function extractSkills(text: string): Promise<string[]> {
   const response = await fetch(
-    `${process.env.AZURE_LANGUAGE_ENDPOINT}/language/:analyze-text?api-version=2023-04-01`,
+    `${process.env.AZURE_LANGUAGE_ENDPOINT}/text/analytics/v3.1/keyPhrases`,
     {
       method: "POST",
       headers: {
@@ -22,26 +22,28 @@ async function extractSkills(text: string): Promise<string[]> {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        kind: "KeyPhraseExtraction",
-        analysisInput: {
-          documents: [
-            {
-              id: "1",
-              language: "en",
-              text,
-            },
-          ],
-        },
+        documents: [
+          {
+            id: "1",
+            language: "en",
+            text,
+          },
+        ],
       }),
     }
   );
 
   if (!response.ok) {
+    const err = await response.text();
+    console.error("Azure AI Language error:", err);
     throw new Error("Azure AI Language request failed");
   }
 
   const data = await response.json();
-  return data.results.documents[0]?.keyPhrases || [];
+
+  return (
+    data.documents?.[0]?.keyPhrases?.map((p: string) => p.toLowerCase()) || []
+  );
 }
 
 /* ---------------------------
@@ -69,7 +71,7 @@ async function searchOpportunities(skills: string[]): Promise<JobDocument[]> {
   if (!response.ok) {
     const errorText = await response.text();
     console.error("Azure Search Error:", errorText);
-    throw new Error(errorText);
+    throw new Error("Azure Search failed");
   }
 
   const data = await response.json();
@@ -85,37 +87,46 @@ export async function POST(req: NextRequest) {
     const { text } = body;
     let { skills } = body;
 
+    // Normalize skills
+    if (Array.isArray(skills)) {
+      skills = skills.map((s: string) => s.toLowerCase());
+    }
+
     if (text && (!skills || skills.length === 0)) {
       skills = await extractSkills(text);
     }
 
     if (!skills || skills.length === 0) {
       return NextResponse.json(
-        { error: "Provide 'text' to analyze or 'skills' array directly." },
+        { error: "Provide 'text' or 'skills' array" },
         { status: 400 }
       );
     }
 
     const results = await searchOpportunities(skills);
 
+    // STEP D5 — Ranking & Scoring
     const ranked = results
       .map((job: JobDocument): ScoredJob => {
-        const jobSkills = Array.isArray(job.skills) ? job.skills : [];
+        const jobSkills = Array.isArray(job.skills)
+          ? job.skills.map((s) => s.toLowerCase())
+          : [];
+        const matchedSkills = jobSkills.filter((s) => skills.includes(s));
 
-        const overlap = jobSkills.filter((s: string) =>
-          skills.includes(s)
-        ).length;
-
-        const totalSkills = jobSkills.length > 0 ? jobSkills.length : 1;
+        const missingSkills = jobSkills.filter((s) => !skills.includes(s));
 
         return {
           ...job,
-          matchScore: Math.round((overlap / totalSkills) * 100),
+          requiredSkills: jobSkills,
+          matchedSkills,
+          missingSkills,
+          matchScore: Math.round(
+            (matchedSkills.length / (jobSkills.length || 1)) * 100
+          ),
         };
       })
-      .sort((a: ScoredJob, b: ScoredJob) => b.matchScore - a.matchScore);
+      .sort((a, b) => b.matchScore - a.matchScore);
 
-    // Final response
     return NextResponse.json({
       extractedSkills: skills,
       matches: ranked,
