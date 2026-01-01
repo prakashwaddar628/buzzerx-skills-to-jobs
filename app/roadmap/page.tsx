@@ -1,191 +1,146 @@
 "use client";
-import React, { useState, Suspense } from "react";
-import Link from "next/link";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import AppNavbar from "@/components/AppNavbar";
 import Footer from "@/components/landing/Footer";
-import { roadmapData } from "@/app/data/roadmaps";
+import { roadmapData } from "@/app/data/roadmaps"; // Imports your data file
+import { FaCheckCircle, FaLock, FaMapMarkerAlt, FaChevronDown, FaChevronUp } from "react-icons/fa";
 
-function RoadmapContent() {
+export default function RoadmapPage() {
   const searchParams = useSearchParams();
-  const role = searchParams.get("role") || "Junior Backend Developer";
-  const data = roadmapData[role] || roadmapData["Junior Backend Developer"];
+  // Default to Backend role if none provided
+  const roleParam = searchParams.get("role") || "Junior Backend Developer";
+  
+  // Normalize role string to match keys in your data file
+  const roleKey = Object.keys(roadmapData).find(
+    k => k.toLowerCase() === roleParam.toLowerCase()
+  ) || "Junior Backend Developer";
 
+  const data = roadmapData[roleKey];
+  
+  // State to track which weeks are expanded
+  const [expandedWeek, setExpandedWeek] = useState<number | null>(1);
+  // State to simulate "checking off" tasks
   const [completedTasks, setCompletedTasks] = useState<string[]>([]);
-  const totalTasksInWeek1 = data.weeks[0].tasks.length;
-  const progress =
-    totalTasksInWeek1 === 0
-      ? 0
-      : Math.round((completedTasks.length / totalTasksInWeek1) * 25);
 
-  const toggleTask = (weekId: number, taskIndex: number) => {
-    const taskId = `week${weekId}-task${taskIndex}`;
-
-    if (completedTasks.includes(taskId)) {
-      setCompletedTasks((prev) => prev.filter((id) => id !== taskId));
+  const toggleTask = (task: string) => {
+    if (completedTasks.includes(task)) {
+      setCompletedTasks(completedTasks.filter(t => t !== task));
     } else {
-      setCompletedTasks((prev) => [...prev, taskId]);
+      setCompletedTasks([...completedTasks, task]);
     }
   };
 
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-[#F7EFE7] flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[#1B3A4B]">Roadmap Not Found</h1>
+          <p className="text-[#2E5A74]">We don&#39;t have a path for &quot;{roleParam}&quot; yet.</p>
+          <a href="/analyze" className="text-[#D1B18B] underline mt-4 block">Go Back</a>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#F7EFE7]">
+    <div className="min-h-screen bg-[#F7EFE7] flex flex-col">
       <AppNavbar />
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="text-center mb-10">
-          <h1 className="text-3xl font-bold text-[#1B3A4B]">
-            Your Learning Path
+
+      <div className="max-w-4xl mx-auto w-full px-4 py-12 flex-1">
+        
+        {/* Header */}
+        <div className="text-center mb-12 animate-fade-in-up">
+          <span className="bg-[#D1B18B]/20 text-[#D1B18B] px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border border-[#D1B18B]/30">
+            AI Generated Path
+          </span>
+          <h1 className="text-4xl font-bold text-[#1B3A4B] mt-6 mb-3">
+            {data.title}
           </h1>
-          <p className="text-[#2E5A74]">
-            A personalized 4-week roadmap to become a Job-Ready{" "}
-            <span className="font-bold">{role}</span>.
+          <p className="text-[#2E5A74] text-lg max-w-2xl mx-auto">
+            A structured 4-week plan to bridge your skill gaps and land that 
+            <span className="font-bold text-[#1B3A4B]"> {roleKey}</span> role.
           </p>
         </div>
 
-        <div className="bg-white p-6 rounded-2xl shadow-sm mb-8 border border-[#D1B18B]/30">
-          <div className="flex justify-between text-sm font-bold text-[#1B3A4B] mb-2">
-            <span>TOTAL PROGRESS</span>
-            <span>{progress}%</span>
-          </div>
-          <div className="h-4 bg-[#F7EFE7] rounded-full overflow-hidden shadow-inner">
-            <div
-              className="h-full bg-[#1B3A4B] transition-all duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)]"
-              style={{ width: `${progress}%` }}
-            ></div>
-          </div>
-        </div>
+        {/* Timeline Container */}
+        <div className="relative space-y-8 before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-[#1B3A4B] before:via-[#D1B18B] before:to-transparent">
+          
+          {data.weeks.map((week, index) => {
+            const isExpanded = expandedWeek === week.id;
+            const isLocked = index > 0 && expandedWeek !== week.id && !completedTasks.length;
 
-        {data.weeks.map((week, index) => {
-          const isFirst = index === 0;
-
-          if (isFirst) {
             return (
-              <div key={week.id} className="mb-6">
-                <div className="bg-white rounded-xl border-l-4 border-[#1B3A4B] shadow-md relative overflow-hidden p-6 transition-all hover:shadow-lg">
-                  <div className="flex justify-between items-start mb-4">
-                    <div>
-                      <span className="bg-[#E6FFFA] text-[#1B3A4B] border border-[#1B3A4B]/20 px-3 py-1 rounded text-xs font-bold uppercase tracking-wider">
-                        In Progress
-                      </span>
-                      <h3 className="text-xl font-bold text-[#1B3A4B] mt-3">
-                        Week {week.id}: {week.title}
-                      </h3>
-                      <p className="text-[#2E5A74] text-sm mt-1">{week.desc}</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 mt-6">
-                    {week.tasks.map((task, i) => {
-                      const taskId = `week${week.id}-task${i}`;
-                      const isChecked = completedTasks.includes(taskId);
-
-                      return (
-                        <button
-                          key={i}
-                          onClick={() => toggleTask(week.id, i)}
-                          className={`w-full flex items-center p-3 rounded-lg border transition-all duration-200 group text-left cursor-pointer active:scale-[0.99] ${
-                            isChecked
-                              ? "bg-[#F7EFE7] border-[#1B3A4B]/10"
-                              : "bg-white border-[#D1B18B]/30 hover:border-[#1B3A4B]/30 hover:bg-[#F7EFE7]/30"
-                          }`}
-                        >
-                          <div
-                            className={`w-6 h-6 rounded flex items-center justify-center border transition-colors mr-3 flex-shrink-0 ${
-                              isChecked
-                                ? "bg-[#1B3A4B] border-[#1B3A4B]"
-                                : "bg-white border-[#D1B18B] group-hover:border-[#1B3A4B]"
-                            }`}
-                          >
-                            {isChecked && (
-                              <svg
-                                className="w-3.5 h-3.5 text-white"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={3}
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
-                            )}
-                          </div>
-
-                          <span
-                            className={`font-medium transition-colors text-sm sm:text-base ${
-                              isChecked
-                                ? "text-[#1B3A4B]/50 line-through decoration-[#D1B18B]"
-                                : "text-[#1B3A4B]"
-                            }`}
-                          >
-                            {task}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+              <div key={week.id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                
+                {/* Timeline Dot */}
+                <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-[#F7EFE7] bg-[#1B3A4B] text-[#F7EFE7] shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 font-bold z-10">
+                  {week.id}
                 </div>
-              </div>
-            );
-          } else {
-            return (
-              <div
-                key={week.id}
-                className="bg-[#F7EFE7] border border-[#1B3A4B]/5 rounded-xl p-6 mb-4 opacity-70 grayscale relative"
-              >
-                <div className="absolute right-6 top-6 text-[#1B3A4B]/40">
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
+
+                {/* Content Card */}
+                <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white p-6 rounded-2xl shadow-sm border border-[#1B3A4B]/5 hover:shadow-md transition-all">
+                  <div 
+                    className="flex justify-between items-center cursor-pointer"
+                    onClick={() => setExpandedWeek(isExpanded ? null : week.id)}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                    />
-                  </svg>
+                    <div>
+                      <h3 className="font-bold text-xl text-[#1B3A4B]">{week.title}</h3>
+                      <p className="text-sm text-[#2E5A74]">{week.desc}</p>
+                    </div>
+                    {isExpanded ? <FaChevronUp className="text-gray-400"/> : <FaChevronDown className="text-gray-400"/>}
+                  </div>
+
+                  {/* Tasks List (Expandable) */}
+                  {isExpanded && (
+                    <div className="mt-6 space-y-3 animate-fade-in">
+                      {week.tasks.length > 0 ? (
+                        week.tasks.map((task, i) => (
+                          <div 
+                            key={i} 
+                            onClick={() => toggleTask(task)}
+                            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                              completedTasks.includes(task) 
+                                ? "bg-green-50 border-green-200" 
+                                : "bg-gray-50 border-gray-100 hover:bg-white hover:border-[#D1B18B]"
+                            }`}
+                          >
+                            <div className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0 ${
+                                completedTasks.includes(task) ? "bg-green-500 border-green-500" : "border-gray-300"
+                            }`}>
+                              {completedTasks.includes(task) && <FaCheckCircle className="text-white text-xs" />}
+                            </div>
+                            <span className={`text-sm font-medium ${completedTasks.includes(task) ? "text-green-800 line-through opacity-70" : "text-[#1B3A4B]"}`}>
+                              {task}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-gray-400 italic">No specific tasks defined for this week.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <span className="text-xs font-bold text-[#1B3A4B]/50 uppercase tracking-widest">
-                  Locked
-                </span>
-                <h3 className="text-lg font-bold text-[#1B3A4B]/70 mt-1">
-                  Week {week.id}: {week.title}
-                </h3>
-                <p className="text-sm text-[#1B3A4B]/50">{week.desc}</p>
               </div>
             );
-          }
-        })}
+          })}
 
-        <div className="mt-12 text-center">
-          <Link
-            href={`/match?role=${encodeURIComponent(role)}`}
-            className="inline-block bg-[#1B3A4B] text-white px-8 py-4 rounded-xl font-bold shadow-lg shadow-[#1B3A4B]/20 hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer"
-          >
-            Find Matching Internships
-          </Link>
         </div>
+
+        {/* Final CTA */}
+        <div className="mt-16 text-center">
+          <p className="text-[#2E5A74] mb-4 font-medium">Ready to test your new skills?</p>
+          <a 
+            href="/match" 
+            className="inline-flex items-center gap-2 bg-[#1B3A4B] text-white px-8 py-4 rounded-xl font-bold shadow-lg hover:bg-[#2E5A74] hover:scale-105 transition-all"
+          >
+            <FaMapMarkerAlt />
+            Find Jobs Matching This Roadmap
+          </a>
+        </div>
+
       </div>
       <Footer />
     </div>
-  );
-}
-
-export default function RoadmapPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#F7EFE7] flex items-center justify-center">
-          <div className="animate-spin h-8 w-8 border-4 border-[#1B3A4B] border-t-transparent rounded-full"></div>
-        </div>
-      }
-    >
-      <RoadmapContent />
-    </Suspense>
   );
 }
