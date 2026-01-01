@@ -3,9 +3,8 @@ import { getAuthUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-
-export default function AnalyzePage() {
-  const user = getAuthUser();
+export default async function AnalyzePage() {
+  const user = await getAuthUser();
 
   if (!user) {
     redirect("/login");
@@ -15,7 +14,7 @@ export default function AnalyzePage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#F7EFE7] flex items-center justify-center">
-          Loading...
+          <div className="text-[#1B3A4B] font-bold">Loading Analysis...</div>
         </div>
       }
     >

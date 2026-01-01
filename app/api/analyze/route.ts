@@ -31,9 +31,9 @@ export async function POST(req: NextRequest) {
     }
 
     const text = await extractTextFromPdf(resumeUrl);
-
     const extractedSkills = await hybridExtractSkills(text);
-    const analysisResult: AnalysisResponse = generateMockAnalysis(
+
+    const analysisResult: AnalysisResponse = calculateSkillGaps(
       role,
       extractedSkills
     );
@@ -48,14 +48,27 @@ export async function POST(req: NextRequest) {
   }
 }
 
-function generateMockAnalysis(
+function calculateSkillGaps(
   role: string,
   userSkills: string[]
 ): AnalysisResponse {
   const commonRequiredSkills: Record<string, string[]> = {
-    "Junior Backend Developer": ["Python", "SQL", "Git", "FastAPI", "Docker"],
-    "Frontend Developer": ["React", "TypeScript", "Tailwind", "Next.js"],
-    "Data Scientist": ["Python", "Pandas", "Machine Learning", "SQL"],
+    "Junior Backend Developer": [
+      "Python",
+      "SQL",
+      "Git",
+      "FastAPI",
+      "Docker",
+      "PostgreSQL",
+    ],
+    "Frontend Developer": [
+      "React",
+      "TypeScript",
+      "Tailwind",
+      "Next.js",
+      "Redux",
+    ],
+    "Data Scientist": ["Python", "Pandas", "Machine Learning", "SQL", "Azure"],
   };
 
   const requiredSkills = commonRequiredSkills[role] || [
@@ -81,16 +94,15 @@ function generateMockAnalysis(
 
   const totalpoints = requiredSkills.length;
   const matchScore =
-    totalpoints > 0 ? Math.round((strengths.length / totalpoints) * 100) : 50;
+    totalpoints > 0 ? Math.round((strengths.length / totalpoints) * 100) : 0;
 
   return {
     matchScore,
-    strengths: strengths.length > 0 ? strengths : userSkills.slice(0, 3),
-    gaps:
-      gaps.length > 0 ? gaps : ["Advanced System Design", "Cloud Architecture"],
-    recommendation: `To improve your fit for the ${role} position, focus on acquiring the missing skills listed above. Your foundation in ${
-      strengths[0] || "coding"
-    } is a good start.`,
+    strengths,
+    gaps,
+    recommendation: `Based on your resume, you have a ${matchScore}% match for ${role}. Focus on filling the gaps in ${gaps
+      .slice(0, 2)
+      .join(" and ")} to increase your hiring potential.`,
   };
 }
 
