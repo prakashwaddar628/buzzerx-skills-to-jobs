@@ -12,7 +12,7 @@ interface AnalysisData {
   recommendation: string;
 }
 
-export default function AnalyzeContent({userId} : {userId: string}) {
+export default function AnalyzeContent({ userId }: { userId: string }) {
   const searchParams = useSearchParams();
   const role = searchParams.get("role") || "Junior Backend Developer";
 
@@ -23,21 +23,32 @@ export default function AnalyzeContent({userId} : {userId: string}) {
 
   useEffect(() => {
     const runAnalysis = async () => {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role,
-          userId,
-        }),
-      });
-      if (!res.ok) {
-        throw new Error("Network response was not ok");
-      }
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            role,
+            userId,
+          }),
+        });
 
-      const data = await res.json();
-      setAnalysis(data);
+        if (!res.ok) {
+          const errorData = await res.json();
+          const errorMessage =
+            errorData.error || errorData.details || "Unknown Server Error";
+          alert(`Analysis Failed: ${errorMessage}`);
+          throw new Error(errorMessage);
+        }
+
+        const data = await res.json();
+        setAnalysis(data);
+      } catch (err) {
+        console.error("Analysis fetch error:", err);
+        setLoading(false);
+      }
     };
+
     if (userId) runAnalysis();
   }, [role, userId]);
 
@@ -65,7 +76,6 @@ export default function AnalyzeContent({userId} : {userId: string}) {
       </div>
     );
   }
-
 
   return (
     <div className="min-h-screen bg-[#F7EFE7]">
@@ -153,8 +163,8 @@ export default function AnalyzeContent({userId} : {userId: string}) {
           </div>
         </div>
 
-        <div className="bg-[#1B3A4B] rounded-2xl p-8 text-white flex flex-col md:flex-row items-center justify-between shadow-xl">
-          <div className="mb-6 md:mb-0">
+        <div className="bg-[#1B3A4B] rounded-2xl p-8 text-white flex flex-col md:flex-row items-center justify-between shadow-xl gap-6">
+          <div className="mb-6 md:mb-0 max-w-lg">
             <span className="inline-block bg-[#729BA3] text-xs font-bold px-2 py-1 rounded mb-2">
               AI RECOMMENDATION
             </span>
@@ -162,12 +172,22 @@ export default function AnalyzeContent({userId} : {userId: string}) {
               {analysis?.recommendation}
             </p>
           </div>
-          <Link
-            href="/roadmap"
-            className="bg-[#D1B18B] text-[#1B3A4B] hover:bg-white px-6 py-3 rounded-lg font-bold transition-colors whitespace-nowrap cursor-pointer"
-          >
-            Generate Learning Path &rarr;
-          </Link>
+
+          {/* UPDATED: Button Group */}
+          <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+            <Link
+              href="/roadmap"
+              className="bg-[#D1B18B] text-[#1B3A4B] hover:bg-white px-6 py-3 rounded-lg font-bold transition-colors text-center whitespace-nowrap"
+            >
+              Generate Learning Path &rarr;
+            </Link>
+            <Link
+              href="/match"
+              className="border border-[#D1B18B] text-[#D1B18B] px-6 py-3 rounded-lg font-bold hover:bg-[#D1B18B] hover:text-[#1B3A4B] transition-colors text-center whitespace-nowrap"
+            >
+              View Matched Jobs
+            </Link>
+          </div>
         </div>
       </div>
       <Footer />

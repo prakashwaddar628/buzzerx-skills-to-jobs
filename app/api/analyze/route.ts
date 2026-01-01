@@ -4,10 +4,29 @@ import { Connection, Request as SqlRequest, TYPES } from "tedious";
 import { hybridExtractSkills } from "@/lib/hybridSkillExtractor";
 
 interface AnalysisResponse {
+  analysisId?: string;
   matchScore: number;
   strengths: string[];
   gaps: string[];
   recommendation: string;
+}
+
+function getSqlConfig() {
+  return {
+    server: process.env.AZURE_SQL_SERVER!,
+    authentication: {
+      type: "default" as const,
+      options: {
+        userName: process.env.AZURE_SQL_USER!,
+        password: process.env.AZURE_SQL_PASSWORD!,
+      },
+    },
+    options: {
+      database: process.env.AZURE_SQL_DATABASE!,
+      encrypt: true,
+      trustServerCertificate: true,
+    },
+  };
 }
 
 export async function POST(req: NextRequest) {
@@ -22,7 +41,6 @@ export async function POST(req: NextRequest) {
     }
 
     const resumeUrl = await getResumeUrlFromDb(userId);
-
     if (!resumeUrl) {
       return NextResponse.json(
         { error: "Resume not found for this user" },
@@ -33,12 +51,14 @@ export async function POST(req: NextRequest) {
     const text = await extractTextFromPdf(resumeUrl);
     const extractedSkills = await hybridExtractSkills(text);
 
-    const analysisResult: AnalysisResponse = calculateSkillGaps(
-      role,
-      extractedSkills
-    );
+    const analysisResult = calculateSkillGaps(role, extractedSkills);
 
-    return NextResponse.json(analysisResult);
+    const savedId = await saveAnalysisToDb(userId, role, analysisResult);
+
+    return NextResponse.json({
+      ...analysisResult,
+      analysisId: savedId,
+    });
   } catch (error) {
     console.error("Analysis Error:", error);
     return NextResponse.json(
@@ -47,6 +67,7 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
 
 function calculateSkillGaps(
   role: string,
@@ -76,7 +97,6 @@ function calculateSkillGaps(
     "Communication",
     "Problem Solving",
   ];
-
   const lowerCaseUserSkills = userSkills.map((s) => s.toLowerCase());
 
   const strengths = requiredSkills.filter((req) =>
@@ -106,29 +126,70 @@ function calculateSkillGaps(
   };
 }
 
-async function getResumeUrlFromDb(userId: string): Promise<string | null> {
-  const connection = new Connection({
-    server: process.env.AZURE_SQL_SERVER!,
-    authentication: {
-      type: "default",
-      options: {
-        userName: process.env.AZURE_SQL_USER!,
-        password: process.env.AZURE_SQL_PASSWORD!,
-      },
-    },
-    options: {
-      database: process.env.AZURE_SQL_DATABASE!,
-      encrypt: true,
-      trustServerCertificate: true,
-    },
-  });
+// --- DB HELPERS ---
 
+async function saveAnalysisToDb(
+  userId: string,
+  role: string,
+  data: AnalysisResponse
+): Promise<string> {
+  return new Promise((resolve) => {
+    const connection = new Connection(getSqlConfig());
+
+    connection.on("connect", (err) => {
+      if (err) {
+        console.error("DB Connect Error (Save):", err);
+        return resolve("unsaved-run");
+      }
+
+      const request = new SqlRequest(
+        `INSERT INTO AnalysisResults (UserId, Role, MatchScore, Strengths, Gaps, Recommendation) 
+         OUTPUT INSERTED.Id 
+         VALUES (@uid, @role, @score, @strengths, @gaps, @rec)`,
+        (err) => {
+          if (err) {
+            console.error("DB Insert Error:", err);
+            resolve("unsaved-run");
+          }
+        }
+      );
+
+      // Using NVarChar for safety
+      request.addParameter("uid", TYPES.NVarChar, userId);
+      request.addParameter("role", TYPES.NVarChar, role);
+      request.addParameter("score", TYPES.Int, data.matchScore);
+      request.addParameter(
+        "strengths",
+        TYPES.NVarChar,
+        JSON.stringify(data.strengths)
+      );
+      request.addParameter("gaps", TYPES.NVarChar, JSON.stringify(data.gaps));
+      request.addParameter("rec", TYPES.NVarChar, data.recommendation || "");
+
+      let newId = "";
+      request.on("row", (cols) => {
+        newId = cols[0].value;
+      });
+      request.on("requestCompleted", () => {
+        connection.close();
+        resolve(newId);
+      });
+
+      connection.execSql(request);
+    });
+
+    connection.connect();
+  });
+}
+
+async function getResumeUrlFromDb(userId: string): Promise<string | null> {
   return new Promise((resolve, reject) => {
+    const connection = new Connection(getSqlConfig());
+
     connection.on("connect", (err) => {
       if (err) {
         connection.close();
-        reject(err);
-        return;
+        return reject(err);
       }
 
       const request = new SqlRequest(
@@ -138,14 +199,12 @@ async function getResumeUrlFromDb(userId: string): Promise<string | null> {
         }
       );
 
-      request.addParameter("id", TYPES.UniqueIdentifier, userId);
+      request.addParameter("id", TYPES.NVarChar, userId);
 
       let url: string | null = null;
-
       request.on("row", (cols) => {
         url = cols[0].value;
       });
-
       request.on("requestCompleted", () => {
         connection.close();
         resolve(url);
