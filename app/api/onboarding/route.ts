@@ -8,7 +8,6 @@ export async function POST(req: NextRequest) {
   let connection: Connection | null = null;
 
   try {
-    // 1. Authenticate User
     const user = await getAuthUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -20,11 +19,15 @@ export async function POST(req: NextRequest) {
     const resume = formData.get("resume") as File | null;
 
     if (!role || !resume) {
-      return NextResponse.json({ error: "Role and Resume are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Role and Resume are required" },
+        { status: 400 }
+      );
     }
 
-    // 2. Upload to Blob
-    const blobServiceClient = BlobServiceClient.fromConnectionString(process.env.AZURE_STORAGE_CONNECTION_STRING!);
+    const blobServiceClient = BlobServiceClient.fromConnectionString(
+      process.env.AZURE_STORAGE_CONNECTION_STRING!
+    );
     const containerClient = blobServiceClient.getContainerClient("resumes");
     await containerClient.createIfNotExists();
 
@@ -36,14 +39,20 @@ export async function POST(req: NextRequest) {
       blobHTTPHeaders: { blobContentType: "application/pdf" },
     });
 
-    // 3. Update SQL
     connection = new Connection({
       server: process.env.AZURE_SQL_SERVER!,
       authentication: {
         type: "default" as const,
-        options: { userName: process.env.AZURE_SQL_USER!, password: process.env.AZURE_SQL_PASSWORD! },
+        options: {
+          userName: process.env.AZURE_SQL_USER!,
+          password: process.env.AZURE_SQL_PASSWORD!,
+        },
       },
-      options: { database: process.env.AZURE_SQL_DATABASE!, encrypt: true, trustServerCertificate: true },
+      options: {
+        database: process.env.AZURE_SQL_DATABASE!,
+        encrypt: true,
+        trustServerCertificate: true,
+      },
     });
 
     await new Promise<void>((resolve, reject) => {
@@ -53,21 +62,26 @@ export async function POST(req: NextRequest) {
 
     await new Promise<void>((resolve, reject) => {
       const request = new SqlRequest(
-        "UPDATE Users SET Role = @role, Github = @github, ResumeUrl = @resume WHERE Id = @id",
+        `INSERT INTO dbo.Onboarding (UserId, Role, Github, ResumeUrl) 
+         VALUES (@uid, @role, @github, @url)`,
         (err) => (err ? reject(err) : resolve())
       );
+
+      request.addParameter("uid", TYPES.UniqueIdentifier, user.userId);
       request.addParameter("role", TYPES.NVarChar, role);
-      request.addParameter("github", TYPES.NVarChar, github);
-      request.addParameter("resume", TYPES.NVarChar, blockBlobClient.url);
-      request.addParameter("id", TYPES.NVarChar, user.userId);
+      request.addParameter("github", TYPES.NVarChar, github || null);
+      request.addParameter("url", TYPES.NVarChar, blockBlobClient.url);
+
       connection!.execSql(request);
     });
 
-    return NextResponse.json({ success: true });
-
+    return NextResponse.json({
+      success: true,
+      message: "Profile setup complete",
+    });
   } catch (error) {
     console.error("Onboarding Error:", error);
-    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+    return NextResponse.json({ error: "Onboarding failed" }, { status: 500 });
   } finally {
     if (connection) connection.close();
   }

@@ -7,7 +7,7 @@ interface UserRow {
   id: string;
   email: string;
   passwordHash: string;
-  role: string;
+  role: string | null;
 }
 
 export async function POST(req: NextRequest) {
@@ -15,13 +15,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const { email, password } = await req.json();
-
-    if (!email || !password) {
+    if (!email || !password)
       return NextResponse.json(
         { error: "Missing credentials" },
         { status: 400 }
       );
-    }
 
     connection = new Connection({
       server: process.env.AZURE_SQL_SERVER!,
@@ -46,63 +44,54 @@ export async function POST(req: NextRequest) {
 
     const user = await new Promise<UserRow | null>((resolve, reject) => {
       let result: UserRow | null = null;
-
       const request = new SqlRequest(
-        "SELECT Id, Email, PasswordHash, Role FROM dbo.Users WHERE Email = @email",
+        `SELECT u.Id, u.Email, u.PasswordHash, o.Role 
+         FROM dbo.Users u
+         LEFT JOIN dbo.Onboarding o ON u.Id = o.UserId
+         WHERE u.Email = @email`,
         (err) => {
           if (err) reject(err);
           else resolve(result);
         }
       );
-
       request.addParameter("email", TYPES.NVarChar, email);
-
       request.on("row", (columns) => {
         result = {
           id: columns[0].value,
           email: columns[1].value,
           passwordHash: columns[2].value,
-          role: columns[3].value || "user",
+          role: columns[3].value,
         };
       });
-
       connection!.execSql(request);
     });
 
-    if (!user) {
+    if (!user)
       return NextResponse.json(
-        { error: "Invalid email or password" },
+        { error: "Invalid credentials" },
         { status: 401 }
       );
-    }
 
     const isValid = await bcrypt.compare(password, user.passwordHash);
-
-    if (!isValid) {
+    if (!isValid)
       return NextResponse.json(
-        { error: "Invalid email or password" },
+        { error: "Invalid credentials" },
         { status: 401 }
       );
-    }
 
     const token = await signToken({
       userId: user.id,
       email: user.email,
-      role: user.role,
+      role: user.role || "",
     });
 
     await setAuthCookie(token);
 
     return NextResponse.json({
       success: true,
-      user: {
-        userId: user.id,
-        email: user.email,
-        role: user.role,
-      },
+      user: { userId: user.id, email: user.email, role: user.role },
     });
-
-  } catch (err: unknown) {
+  } catch (err) {
     console.error("Login error:", err);
     return NextResponse.json({ error: "Login failed" }, { status: 500 });
   } finally {

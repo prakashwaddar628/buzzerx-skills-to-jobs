@@ -1,9 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import AppNavbar from "@/components/AppNavbar";
 import Footer from "@/components/landing/Footer";
+import { toast } from "react-toastify";
+import Link from "next/link";
 
 interface AnalysisData {
   matchScore: number | string;
@@ -14,43 +15,52 @@ interface AnalysisData {
 
 export default function AnalyzeContent({ userId }: { userId: string }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const role = searchParams.get("role") || "Junior Backend Developer";
 
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
-
   const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
 
   useEffect(() => {
     const runAnalysis = async () => {
+      const interval = setInterval(() => {
+        setProgress((prev) => (prev < 90 ? prev + 10 : prev));
+      }, 500);
+
       try {
         const res = await fetch("/api/analyze", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            role,
-            userId,
-          }),
+          body: JSON.stringify({ role, userId }),
         });
 
-        if (!res.ok) {
-          const errorData = await res.json();
-          const errorMessage =
-            errorData.error || errorData.details || "Unknown Server Error";
-          alert(`Analysis Failed: ${errorMessage}`);
-          throw new Error(errorMessage);
+        const data = await res.json();
+
+        if (res.status === 404 && data.code === "NO_RESUME") {
+          toast.warning("Please upload your resume first!");
+          router.push("/onboarding");
+          return;
         }
 
-        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Analysis failed");
+        }
+
+        clearInterval(interval);
+        setProgress(100);
         setAnalysis(data);
+        setLoading(false);
       } catch (err) {
-        console.error("Analysis fetch error:", err);
+        clearInterval(interval);
+        console.error("Fetch Error:", err);
+        toast.error("Something went wrong");
         setLoading(false);
       }
     };
 
     if (userId) runAnalysis();
-  }, [role, userId]);
+  }, [role, userId, router]);
 
   if (loading) {
     return (
@@ -62,12 +72,11 @@ export default function AnalyzeContent({ userId }: { userId: string }) {
             Analyzing Profile
           </h2>
           <p className="text-[#2E5A74]">
-            Comparing against <span className="font-semibold">{role}</span>{" "}
-            requirements...
+            Comparing against <span className="font-semibold">{role}</span>...
           </p>
           <div className="w-64 h-2 bg-[#D1B18B]/20 rounded-full mt-4 overflow-hidden">
             <div
-              className="h-full bg-[#1B3A4B] transition-all duration-75"
+              className="h-full bg-[#1B3A4B] transition-all duration-300"
               style={{ width: `${progress}%` }}
             ></div>
           </div>
@@ -77,11 +86,29 @@ export default function AnalyzeContent({ userId }: { userId: string }) {
     );
   }
 
+  if (!analysis) {
+    return (
+      <div className="min-h-screen bg-[#F7EFE7] flex flex-col">
+        <AppNavbar />
+        <div className="flex-1 flex flex-col items-center justify-center">
+          <h2 className="text-xl font-bold text-red-500 mb-4">
+            Analysis Failed
+          </h2>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-[#1B3A4B] text-white px-6 py-2 rounded-lg"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F7EFE7]">
       <AppNavbar />
       <div className="max-w-5xl mx-auto px-4 py-12">
-        {/* Header Section */}
         <div className="flex justify-between items-end mb-8">
           <div>
             <h1 className="text-3xl font-bold text-[#1B3A4B]">
@@ -96,35 +123,23 @@ export default function AnalyzeContent({ userId }: { userId: string }) {
             <span className="text-xs uppercase tracking-widest opacity-80">
               Match Score
             </span>
-            <span className="text-2xl font-bold">{analysis?.matchScore}</span>
+            <span className="text-2xl font-bold">{analysis.matchScore}%</span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+          {/* Strengths */}
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-[#D1B18B]/30">
             <h3 className="flex items-center text-lg font-bold text-[#1B3A4B] mb-6">
               <span className="w-2 h-6 bg-green-500 rounded-full mr-3"></span>
               Identified Strengths
             </h3>
             <div className="space-y-3">
-              {analysis?.strengths?.map((skill: string) => (
+              {analysis.strengths.map((skill) => (
                 <div
                   key={skill}
                   className="flex items-center p-3 bg-green-50 rounded-lg border border-green-100"
                 >
-                  <svg
-                    className="w-5 h-5 text-green-600 mr-3"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
                   <span className="text-[#1B3A4B] font-medium">{skill}</span>
                 </div>
               ))}
@@ -138,24 +153,11 @@ export default function AnalyzeContent({ userId }: { userId: string }) {
               Missing Skills (Gaps)
             </h3>
             <div className="space-y-3">
-              {analysis?.gaps?.map((skill: string) => (
+              {analysis.gaps.map((skill) => (
                 <div
                   key={skill}
                   className="flex items-center p-3 bg-red-50 rounded-lg border border-red-100"
                 >
-                  <svg
-                    className="w-5 h-5 text-red-500 mr-3"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-                    />
-                  </svg>
                   <span className="text-[#1B3A4B] font-medium">{skill}</span>
                 </div>
               ))}
@@ -163,27 +165,26 @@ export default function AnalyzeContent({ userId }: { userId: string }) {
           </div>
         </div>
 
+        {/* Recommendation */}
         <div className="bg-[#1B3A4B] rounded-2xl p-8 text-white flex flex-col md:flex-row items-center justify-between shadow-xl gap-6">
           <div className="mb-6 md:mb-0 max-w-lg">
             <span className="inline-block bg-[#729BA3] text-xs font-bold px-2 py-1 rounded mb-2">
               AI RECOMMENDATION
             </span>
             <p className="text-lg font-medium text-[#F7EFE7]">
-              {analysis?.recommendation}
+              {analysis.recommendation}
             </p>
           </div>
-
-          {/* UPDATED: Button Group */}
           <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
             <Link
               href="/roadmap"
-              className="bg-[#D1B18B] text-[#1B3A4B] hover:bg-white px-6 py-3 rounded-lg font-bold transition-colors text-center whitespace-nowrap"
+              className="bg-[#D1B18B] text-[#1B3A4B] hover:bg-white px-6 py-3 rounded-lg font-bold transition-colors text-center"
             >
               Generate Learning Path &rarr;
             </Link>
             <Link
               href="/match"
-              className="border border-[#D1B18B] text-[#D1B18B] px-6 py-3 rounded-lg font-bold hover:bg-[#D1B18B] hover:text-[#1B3A4B] transition-colors text-center whitespace-nowrap"
+              className="border border-[#D1B18B] text-[#D1B18B] px-6 py-3 rounded-lg font-bold hover:bg-[#D1B18B] hover:text-[#1B3A4B] transition-colors text-center"
             >
               View Matched Jobs
             </Link>
