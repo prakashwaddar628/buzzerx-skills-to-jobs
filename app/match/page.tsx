@@ -4,28 +4,22 @@ import { useState } from "react";
 import AppNavbar from "@/components/AppNavbar";
 import Footer from "@/components/landing/Footer";
 import { toast } from "react-toastify";
-import { FaBriefcase, FaMagic } from "react-icons/fa";
+import { FaBriefcase, FaMagic, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
 
-const SKILL_WEIGHTS: Record<string, number> = {
-  Python: 2,
-  FastAPI: 2,
-  PostgreSQL: 1.5,
-  "REST APIs": 1.5,
-  Docker: 1.2,
-  Git: 1,
-};
-
+// Updated Interface to match Backend Response
 interface Job {
   id: string;
   title: string;
   company: string;
   description: string;
+  location?: string;
+  
+  // New fields from backend
   requiredSkills: string[];
   matchedSkills: string[];
+  missingSkills: string[];
   skillMatchPercentage: number;
   finalScore: number;
-  location?: string;
-  "@search.score": number;
 }
 
 export default function MatchPage() {
@@ -61,57 +55,21 @@ export default function MatchPage() {
       if (!res.ok) {
         throw new Error(data.error || "Failed to fetch matches");
       }
-      const extractedSkills = data.extractedSkills || [];
-      const matches = data.matches || [];
 
-      setSkills(extractedSkills);
-      const enrichedMatches = matches.map((job: Job) => {
-        const required = job.requiredSkills || [];
-
-        const matchedSkills = required.filter((skill) =>
-          extractedSkills.includes(skill)
-        );
-
-        const skillMatchRatio =
-          required.length === 1 ? 0 : matchedSkills.length / required.length;
-
-        let weightedScore = 0;
-        matchedSkills.forEach((skill) => {
-          weightedScore += SKILL_WEIGHTS[skill] || 1;
-        });
-
-        const maxPossibleWeight = required.reduce(
-          (sum, skill) => sum + (SKILL_WEIGHTS[skill] || 1),
-          0
-        );
-
-        const weightedSkillRatio =
-          maxPossibleWeight === 0 ? 0 : weightedScore / maxPossibleWeight;
-
-        const azureScore = job["@search.score"] || 0;
-
-        const finalScore =
-          azureScore * 0.5 + skillMatchRatio * 0.4 + weightedSkillRatio * 0.1;
-
-        return {
-          ...job,
-          matchedSkills,
-          skillMatchPercentage: Math.round(skillMatchRatio * 100),
-          finalScore: Number(finalScore.toFixed(2)),
-        };
-      });
-
-      enrichedMatches.sort((a: Job, b: Job) => b.finalScore - a.finalScore);
-      setResults(enrichedMatches);
-
-      if (matches.length === 0) {
+      // Backend now does the heavy lifting
+      setSkills(data.extractedSkills || []);
+      
+      const jobs = data.results || [];
+      
+      if (jobs.length === 0) {
         toast.info("No matches found. Try adding more details.");
       } else {
-        toast.success(`Found ${matches.length} opportunities!`);
+        toast.success(`Found ${jobs.length} opportunities!`);
+        setResults(jobs);
       }
+
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "An unexpected error occurred";
+      const msg = err instanceof Error ? err.message : "An unexpected error occurred";
       toast.error(msg);
       console.error(err);
     } finally {
@@ -227,7 +185,7 @@ export default function MatchPage() {
                     <div className="flex items-center gap-4">
                       {/* Avatar */}
                       <div
-                        className="w-12 h-12 rounded-xl text-white flex items-center justify-center font-bold text-xl shadow-sm"
+                        className="w-12 h-12 rounded-xl text-white flex items-center justify-center font-bold text-xl shadow-sm flex-shrink-0"
                         style={{
                           backgroundColor: getAvatarColor(job.company || "C"),
                         }}
@@ -239,13 +197,13 @@ export default function MatchPage() {
                           {job.title}
                         </h3>
                         <p className="text-sm text-[#2E5A74] font-medium">
-                          {job.company}
+                          {job.company} • {job.location || "Remote"}
                         </p>
                       </div>
                     </div>
 
                     {/* Match Score Badge */}
-                    <div className="flex flex-col items-end">
+                    <div className="flex flex-col items-end flex-shrink-0">
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-bold ${
                           job.skillMatchPercentage >= 70
@@ -265,31 +223,20 @@ export default function MatchPage() {
                   </p>
 
                   {/* Skills Section */}
-                  <div className="space-y-3 mt-auto">
+                  <div className="space-y-4 mt-auto">
+                    
+                    {/* 1. MATCHED SKILLS (Green) */}
                     {job.matchedSkills.length > 0 && (
                       <div>
-                        <p className="text-[10px] font-bold text-[#1B3A4B]/50 uppercase tracking-wide mb-1.5">
-                          Your Matching Skills
+                        <p className="text-[10px] font-bold text-[#1B3A4B]/50 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                          <FaCheckCircle className="text-green-500" /> Matches
                         </p>
                         <div className="flex gap-1.5 flex-wrap">
                           {job.matchedSkills.map((skill, i) => (
                             <span
                               key={i}
-                              className="px-2 py-0.5 bg-green-50 text-green-700 border border-green-100 rounded text-[11px] font-semibold flex items-center gap-1"
+                              className="px-2 py-0.5 bg-green-50 text-green-700 border border-green-100 rounded text-[11px] font-semibold"
                             >
-                              <svg
-                                className="w-2.5 h-2.5"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={3}
-                                  d="M5 13l4 4L19 7"
-                                />
-                              </svg>
                               {skill}
                             </span>
                           ))}
@@ -297,33 +244,31 @@ export default function MatchPage() {
                       </div>
                     )}
 
-                    {/* Other required skills (that weren't matched) */}
-                    <div>
-                      <p className="text-[10px] font-bold text-[#1B3A4B]/50 uppercase tracking-wide mb-1.5">
-                        Also Requires
-                      </p>
-                      <div className="flex gap-1.5 flex-wrap">
-                        {(job.requiredSkills || [])
-                          .filter((s) => !job.matchedSkills.includes(s))
-                          .slice(0, 4)
-                          .map((skill, i) => (
-                            <span key={i} className="px-2 py-0.5 ...">
+                    {/* 2. MISSING SKILLS (Red/Gray) - Directly from Backend */}
+                    {job.missingSkills.length > 0 && (
+                      <div>
+                        <p className="text-[10px] font-bold text-[#1B3A4B]/50 uppercase tracking-wide mb-1.5 flex items-center gap-1">
+                           <FaExclamationCircle className="text-red-400" /> Missing
+                        </p>
+                        <div className="flex gap-1.5 flex-wrap">
+                          {job.missingSkills.slice(0, 5).map((skill, i) => (
+                            <span
+                              key={i}
+                              className="px-2 py-0.5 bg-red-50 text-red-600 border border-red-100 rounded text-[11px] font-medium"
+                            >
                               {skill}
                             </span>
                           ))}
-
-                        {job.requiredSkills.length - job.matchedSkills.length >
-                          4 && (
-                          <span className="text-[10px] text-gray-400 self-center">
-                            +
-                            {job.requiredSkills.length -
-                              job.matchedSkills.length -
-                              4}{" "}
-                            more
-                          </span>
-                        )}
+                          
+                          {job.missingSkills.length > 5 && (
+                            <span className="text-[10px] text-gray-400 self-center">
+                              +{job.missingSkills.length - 5} more
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
+
                   </div>
 
                   <button className="w-full mt-6 bg-[#F7EFE7] hover:bg-[#1B3A4B] hover:text-white text-[#1B3A4B] py-3 rounded-xl font-bold transition-all duration-300 border border-[#1B3A4B]/10">
