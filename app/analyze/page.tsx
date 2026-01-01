@@ -19,7 +19,7 @@ export default function AnalyzePage() {
         </div>
       }
     >
-      <AnalyzeContent />
+      <AnalyzeContent userId={user.userId}/>
     </Suspense>
   );
 }
