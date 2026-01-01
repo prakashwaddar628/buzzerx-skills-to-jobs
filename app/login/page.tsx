@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FaEye, FaEyeSlash, FaGithub, FaGoogle } from "react-icons/fa";
+import { FaEye, FaEyeSlash} from "react-icons/fa";
 import { toast } from "react-toastify";
 
 export default function LoginPage() {
@@ -65,7 +65,7 @@ export default function LoginPage() {
       );
 
       toast.success("Welcome back!");
-      router.push("/analyze");
+      router.push("/");
     } catch (err) {
       toast.error("Something went wrong");
     } finally {

@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    /* ---------------- Resume validation ---------------- */
     if (resume) {
       if (resume.type !== "application/pdf") {
         return NextResponse.json(
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    /* ---------------- Upload Resume to Blob ---------------- */
     let resumeUrl: string | null = null;
 
     if (resume) {

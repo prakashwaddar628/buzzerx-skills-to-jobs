@@ -79,7 +79,7 @@ export default function SignupPage() {
     }
 
     toast.success("Account created!");
-    router.push("/analyze");
+    router.push("/");
   } catch (err) {
     toast.error("Something went wrong. Try again.");
   } finally {
