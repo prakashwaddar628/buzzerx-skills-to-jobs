@@ -69,7 +69,6 @@ async function extractSkills(text: string): Promise<string[]> {
 async function searchOpportunities(skills: string[]) {
   const endpoint = process.env.AZURE_SEARCH_ENDPOINT;
   const key = process.env.AZURE_SEARCH_KEY;
-  // Fallback to "opportunities" if variable is missing, but log it
   const index = process.env.AZURE_SEARCH_INDEX || "opportunities"; 
 
   console.log(`Searching Azure Index: '${index}' with skills:`, skills);
@@ -90,7 +89,6 @@ async function searchOpportunities(skills: string[]) {
       },
       body: JSON.stringify({
         search: query,
-        // Using 'skills' based on your screenshot
         searchFields: "skills,description,title", 
         select: "id,title,company,description,location,skills",
         top: 20, 
@@ -100,7 +98,6 @@ async function searchOpportunities(skills: string[]) {
 
   if (!res.ok) {
     const err = await res.text();
-    // Throw error with status to help debug
     throw new Error(`Azure Search Failed [${res.status}]: ${err}`);
   }
 
@@ -114,12 +111,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { text, skills: inputSkills } = body;
 
-    // 1. Normalize Input Skills
     let userSkills: string[] = Array.isArray(inputSkills)
       ? inputSkills.map((s) => s.toLowerCase())
       : [];
 
-    // 2. Extract Skills if needed
     if (text && userSkills.length === 0) {
       userSkills = await extractSkills(text);
     }
@@ -131,12 +126,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3. Fetch Jobs
     const jobs = await searchOpportunities(userSkills);
-
-    // 4. Calculate Matches
     const results: MatchResult[] = jobs.map((job) => {
-      // Map 'skills' from DB
       const jobSkills = job.skills || []; 
 
       const matchedSkills = jobSkills.filter((s) => 
@@ -179,10 +170,9 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     console.error("FULL ERROR DETAILS:", err);
     
-    // --- FORCE ERROR MESSAGE TO BE A STRING ---
     let errorMessage = "Unknown server error";
     if (err instanceof Error) {
-      errorMessage = err.message; // Extracts "Azure Search Failed..."
+      errorMessage = err.message;
     } else if (typeof err === "string") {
       errorMessage = err;
     } else {

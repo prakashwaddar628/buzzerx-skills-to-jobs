@@ -4,17 +4,22 @@ import { useState } from "react";
 import AppNavbar from "@/components/AppNavbar";
 import Footer from "@/components/landing/Footer";
 import { toast } from "react-toastify";
-import { FaBriefcase, FaMagic, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
+import {
+  FaBriefcase,
+  FaMagic,
+  FaCheckCircle,
+  FaExclamationCircle,
+} from "react-icons/fa";
+import Link from "next/link";
 
-// Updated Interface to match Backend Response
+// Backend Response
 interface Job {
   id: string;
   title: string;
   company: string;
   description: string;
   location?: string;
-  
-  // New fields from backend
+
   requiredSkills: string[];
   matchedSkills: string[];
   missingSkills: string[];
@@ -56,20 +61,19 @@ export default function MatchPage() {
         throw new Error(data.error || "Failed to fetch matches");
       }
 
-      // Backend now does the heavy lifting
       setSkills(data.extractedSkills || []);
-      
+
       const jobs = data.results || [];
-      
+
       if (jobs.length === 0) {
         toast.info("No matches found. Try adding more details.");
       } else {
         toast.success(`Found ${jobs.length} opportunities!`);
         setResults(jobs);
       }
-
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "An unexpected error occurred";
+      const msg =
+        err instanceof Error ? err.message : "An unexpected error occurred";
       toast.error(msg);
       console.error(err);
     } finally {
@@ -224,8 +228,6 @@ export default function MatchPage() {
 
                   {/* Skills Section */}
                   <div className="space-y-4 mt-auto">
-                    
-                    {/* 1. MATCHED SKILLS (Green) */}
                     {job.matchedSkills.length > 0 && (
                       <div>
                         <p className="text-[10px] font-bold text-[#1B3A4B]/50 uppercase tracking-wide mb-1.5 flex items-center gap-1">
@@ -244,11 +246,11 @@ export default function MatchPage() {
                       </div>
                     )}
 
-                    {/* 2. MISSING SKILLS (Red/Gray) - Directly from Backend */}
                     {job.missingSkills.length > 0 && (
                       <div>
                         <p className="text-[10px] font-bold text-[#1B3A4B]/50 uppercase tracking-wide mb-1.5 flex items-center gap-1">
-                           <FaExclamationCircle className="text-red-400" /> Missing
+                          <FaExclamationCircle className="text-red-400" />{" "}
+                          Missing
                         </p>
                         <div className="flex gap-1.5 flex-wrap">
                           {job.missingSkills.slice(0, 5).map((skill, i) => (
@@ -259,7 +261,7 @@ export default function MatchPage() {
                               {skill}
                             </span>
                           ))}
-                          
+
                           {job.missingSkills.length > 5 && (
                             <span className="text-[10px] text-gray-400 self-center">
                               +{job.missingSkills.length - 5} more
@@ -268,12 +270,14 @@ export default function MatchPage() {
                         </div>
                       </div>
                     )}
-
                   </div>
 
-                  <button className="w-full mt-6 bg-[#F7EFE7] hover:bg-[#1B3A4B] hover:text-white text-[#1B3A4B] py-3 rounded-xl font-bold transition-all duration-300 border border-[#1B3A4B]/10">
+                  <Link
+                    href={`/jobs/${job.id}`}
+                    className="block w-full mt-6 bg-[#F7EFE7] hover:bg-[#1B3A4B] hover:text-white text-[#1B3A4B] py-3 rounded-xl font-bold transition-all duration-300 border border-[#1B3A4B]/10 text-center"
+                  >
                     View Details
-                  </button>
+                  </Link>
                 </div>
               ))}
             </div>
