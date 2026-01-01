@@ -3,6 +3,7 @@ import { BlobServiceClient } from "@azure/storage-blob";
 import bcrypt from "bcryptjs";
 import { Connection, Request as SqlRequest, TYPES } from "tedious";
 import { randomUUID } from "crypto";
+import { signToken, setAuthCookie } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   let connection: Connection | null = null;
@@ -24,7 +25,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    /* ---------------- Resume validation ---------------- */
     if (resume) {
       if (resume.type !== "application/pdf") {
         return NextResponse.json(
@@ -40,7 +40,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    /* ---------------- Upload Resume to Blob ---------------- */
     let resumeUrl: string | null = null;
 
     if (resume) {
@@ -63,14 +62,12 @@ export async function POST(req: NextRequest) {
       resumeUrl = blockBlobClient.url;
     }
 
-    /* ---------------- Hash password ---------------- */
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    /* ---------------- Connect to Azure SQL ---------------- */
     connection = new Connection({
       server: process.env.AZURE_SQL_SERVER!,
       authentication: {
-        type: "default",
+        type: "default" as const,
         options: {
           userName: process.env.AZURE_SQL_USER!,
           password: process.env.AZURE_SQL_PASSWORD!,
@@ -91,10 +88,8 @@ export async function POST(req: NextRequest) {
       connection!.connect();
     });
 
-    /* ---------------- Check duplicate email ---------------- */
     const emailCheck = await new Promise<boolean>((resolve, reject) => {
       let exists = false;
-
       const checkReq = new SqlRequest(
         "SELECT COUNT(*) AS count FROM dbo.Users WHERE Email = @email",
         (err) => {
@@ -102,13 +97,8 @@ export async function POST(req: NextRequest) {
           else resolve(exists);
         }
       );
-
       checkReq.addParameter("email", TYPES.NVarChar, email);
-
-      checkReq.on("row", (columns) => {
-        exists = columns[0].value > 0;
-      });
-
+      checkReq.on("row", (columns) => { exists = columns[0].value > 0; });
       connection!.execSql(checkReq);
     });
 
@@ -119,15 +109,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    /* ---------------- Insert user ---------------- */
-    await new Promise<void>((resolve, reject) => {
+    const newUserId = await new Promise<string>((resolve, reject) => {
+      let insertedId = "";
+      
       const insertReq = new SqlRequest(
-        `INSERT INTO dbo.Users 
-   (FullName, Email, PasswordHash, Role, Github, ResumeUrl)
-   VALUES (@name, @email, @password, @role, @github, @resume)`,
+        `INSERT INTO dbo.Users (FullName, Email, PasswordHash, Role, Github, ResumeUrl)
+         OUTPUT INSERTED.Id
+         VALUES (@name, @email, @password, @role, @github, @resume)`,
         (err) => {
           if (err) reject(err);
-          else resolve();
+          else resolve(insertedId);
         }
       );
 
@@ -138,13 +129,27 @@ export async function POST(req: NextRequest) {
       insertReq.addParameter("github", TYPES.NVarChar, github);
       insertReq.addParameter("resume", TYPES.NVarChar, resumeUrl);
 
+      insertReq.on("row", (columns) => {
+        insertedId = columns[0].value.toString();
+      });
+
       connection!.execSql(insertReq);
     });
+
+    const token = await signToken({
+      userId: newUserId,
+      email: email,
+      role: role
+    });
+
+    await setAuthCookie(token);
 
     return NextResponse.json({
       success: true,
       message: "Account created successfully",
+      user: { id: newUserId, email, role }
     });
+
   } catch (err) {
     console.error("Signup Error:", err);
     return NextResponse.json({ error: "Signup failed" }, { status: 500 });
