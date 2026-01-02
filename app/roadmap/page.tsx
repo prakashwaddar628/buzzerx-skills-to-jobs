@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import AppNavbar from "@/components/AppNavbar";
 import Footer from "@/components/landing/Footer";
@@ -13,11 +14,12 @@ interface WeekPlan {
   resources: string[];
 }
 
-export default function RoadmapPage() {
+// 1. Rename the main logic to "RoadmapContent"
+function RoadmapContent() {
   const searchParams = useSearchParams();
   const role = searchParams.get("role") || "Software Engineer";
-  // We'll try to parse gaps from URL, or default to empty
   const gapsParam = searchParams.get("gaps");
+  // Safely parse gaps, handling potential null/undefined
   const gaps = gapsParam ? JSON.parse(decodeURIComponent(gapsParam)) : [];
 
   const [loading, setLoading] = useState(true);
@@ -50,12 +52,12 @@ export default function RoadmapPage() {
     };
 
     generateRoadmap();
-  }, [role, gaps]);
+  }, [role, gaps]); // Added dependencies for safety
 
   return (
     <div className="min-h-screen bg-[#F7EFE7]">
       <AppNavbar />
-      
+
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="mb-10 text-center">
           <h1 className="text-3xl font-bold text-[#1B3A4B] mb-4">
@@ -78,7 +80,7 @@ export default function RoadmapPage() {
               <div key={index} className="relative pl-8">
                 {/* Timeline Dot */}
                 <div className="absolute -left-[14px] top-0 w-6 h-6 bg-[#1B3A4B] rounded-full border-4 border-[#F7EFE7]"></div>
-                
+
                 <div className="bg-white p-6 rounded-2xl shadow-sm border border-[#D1B18B]/20 hover:shadow-md transition-shadow">
                   <div className="flex items-center justify-between mb-4">
                     <span className="text-sm font-bold text-[#D1B18B] uppercase tracking-wider">
@@ -88,10 +90,10 @@ export default function RoadmapPage() {
                       {week.theme}
                     </span>
                   </div>
-                  
+
                   <h3 className="text-xl font-bold text-[#1B3A4B] mb-2">{week.theme}</h3>
                   <p className="text-[#2E5A74] mb-6 text-sm">{week.description}</p>
-                  
+
                   <div className="space-y-4">
                     <div className="bg-[#F7EFE7]/50 p-4 rounded-xl">
                       <h4 className="font-bold text-[#1B3A4B] mb-2 text-sm">Action Items</h4>
@@ -112,5 +114,15 @@ export default function RoadmapPage() {
       </div>
       <Footer />
     </div>
+  );
+}
+
+// 2. Export the Main Page Component which simply wraps the content in Suspense
+export default function RoadmapPage() {
+  return (
+    // The fallback is shown briefly while Next.js identifies the URL parameters
+    <Suspense fallback={<div className="min-h-screen bg-[#F7EFE7] flex items-center justify-center">Loading Roadmap...</div>}>
+      <RoadmapContent />
+    </Suspense>
   );
 }
