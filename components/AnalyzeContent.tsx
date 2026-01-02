@@ -28,7 +28,7 @@ interface AnalysisData {
 export default function AnalyzeContent({ userId }: { userId: string }) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const role = searchParams.get("role") || "Junior Backend Developer";
+  const role = searchParams.get("role") || "Software Engineer";
 
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -242,7 +242,13 @@ export default function AnalyzeContent({ userId }: { userId: string }) {
 
             <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto shrink-0">
               <Link
-                href={`/roadmap?role=${encodeURIComponent(role)}`}
+                href={{
+                  pathname: "/roadmap",
+                  query: {
+                    role: role,
+                    gaps: JSON.stringify(analysis.gaps),
+                  },
+                }}
                 className="bg-[#D1B18B] text-[#1B3A4B] hover:bg-[#c4a076] px-6 py-3 rounded-lg font-bold transition-colors text-center shadow-lg"
               >
                 Generate Roadmap &rarr;
