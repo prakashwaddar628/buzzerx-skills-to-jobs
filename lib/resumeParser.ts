@@ -1,41 +1,69 @@
-import * as pdfLib from "pdf-parse";
-
-// Helper function to retry fetches on 409 errors
-async function fetchWithRetry(url: string, retries = 3, delay = 1000) {
-  for (let i = 0; i < retries; i++) {
-    const res = await fetch(url);
-
-    // If successful, return the response
-    if (res.ok) {
-      return res;
-    }
-
-    // If it's NOT a 409, throw immediately (don't retry 404s or 500s)
-    if (res.status !== 409) {
-      const errorText = await res.text().catch(() => "No error details");
-      console.error(`Fetch failed. Status: ${res.status}, Body: ${errorText}`);
-      throw new Error(`Failed to fetch PDF: ${res.status}`);
-    }
-
-    // If it IS a 409, wait and retry
-    console.warn(`Hit 409 Conflict for ${url}. Retrying in ${delay}ms... (${i + 1}/${retries})`);
-    await new Promise((resolve) => setTimeout(resolve, delay));
-  }
-
-  throw new Error(`Failed to fetch PDF after ${retries} retries (Status: 409)`);
-}
+import { BlobServiceClient } from "@azure/storage-blob";
+import PDFParser from "pdf2json";
 
 export async function extractTextFromPdf(pdfUrl: string): Promise<string> {
-  console.log("Attempting to fetch PDF from:", pdfUrl);
+  console.log("Starting secure download for:", pdfUrl);
 
-  // Use the retry helper instead of direct fetch
-  const res = await fetchWithRetry(pdfUrl);
+  try {
+    const blobServiceClient = BlobServiceClient.fromConnectionString(
+      process.env.AZURE_STORAGE_CONNECTION_STRING!
+    );
 
-  const buffer = Buffer.from(await res.arrayBuffer());
+    const urlObj = new URL(pdfUrl);
+    const pathParts = urlObj.pathname.split("/").filter(Boolean);
+    const containerName = pathParts[0];
+    const blobName = pathParts.slice(1).join("/");
 
-  // @ts-expect-error – CJS/ESM compatibility
-  const pdfParse = pdfLib.default || pdfLib;
+    if (!containerName || !blobName) {
+      throw new Error(`Invalid PDF URL format: ${pdfUrl}`);
+    }
 
-  const data = await pdfParse(buffer);
-  return data.text || "";
+    const containerClient = blobServiceClient.getContainerClient(containerName);
+    const blobClient = containerClient.getBlockBlobClient(blobName);
+
+    if (!(await blobClient.exists())) {
+      throw new Error(`Blob not found: ${blobName}`);
+    }
+
+    const downloadResponse = await blobClient.download(0);
+    
+    const readableStream = downloadResponse.readableStreamBody;
+    if (!readableStream) {
+      throw new Error("Failed to download blob stream");
+    }
+
+    const chunks: Buffer[] = [];
+    for await (const chunk of readableStream) {
+      chunks.push(chunk as Buffer);
+    }
+    const buffer = Buffer.concat(chunks);
+
+    return new Promise((resolve, reject) => {
+      const pdfParser = new PDFParser(null, true);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      pdfParser.on("pdfParser_dataError", (errData: any) => {
+        const errorMsg = errData.parserError?.message || errData.parserError || errData;
+        console.error("PDF Parser Error:", errorMsg);
+        reject(new Error(String(errorMsg)));
+      });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      pdfParser.on("pdfParser_dataReady", (_pdfData: any) => {
+        try {
+          const rawText = pdfParser.getRawTextContent();
+          resolve(rawText);
+        } catch (err) {
+          reject(err);
+        }
+      });
+
+      pdfParser.parseBuffer(buffer);
+    });
+
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    console.error("Resume Processing Error:", errorMessage);
+    throw new Error(`Failed to parse resume: ${errorMessage}`);
+  }
 }

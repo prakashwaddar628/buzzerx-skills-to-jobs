@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AppNavbar from "@/components/AppNavbar";
 import Footer from "@/components/landing/Footer";
@@ -22,7 +22,12 @@ export default function AnalyzeContent({ userId }: { userId: string }) {
   const [progress, setProgress] = useState(0);
   const [analysis, setAnalysis] = useState<AnalysisData | null>(null);
 
+  const hasAnalyzed = useRef(false);
+
   useEffect(() => {
+    if (hasAnalyzed.current) return;
+    hasAnalyzed.current = true;
+
     const runAnalysis = async () => {
       const interval = setInterval(() => {
         setProgress((prev) => (prev < 90 ? prev + 10 : prev));
