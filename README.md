@@ -93,13 +93,13 @@ The system parses job postings into this format for vector matching:
   "skills": ["python", "fastapi", "sql", "git", "docker"],
   "description": "Work on APIs and backend systems using Python."
 }
-
-🛠 Installation & Setup
+```
+---
+## 🛠 Installation & Setup
 To run this project locally, ensure you have the required dependencies installed.
 
 1. Clone the repository
 Bash
-
 git clone https://github.com/your-username/buzzerx.git](https://github.com/your-username/buzzerx.git)
 cd buzzerx
 2. Install Dependencies
