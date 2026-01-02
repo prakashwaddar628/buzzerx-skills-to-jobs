@@ -12,6 +12,7 @@
     "@azure/ai-text-analytics": "^5.1.0",
     "@azure/search-documents": "^12.2.0",
     "@azure/storage-blob": "^12.29.1",
+    "@google/generative-ai": "^0.24.1",
     "bcryptjs": "^3.0.3",
     "cookie": "^1.1.1",
     "jose": "^6.1.3",

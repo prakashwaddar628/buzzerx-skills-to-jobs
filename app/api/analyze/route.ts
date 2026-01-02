@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Connection, Request as SqlRequest, TYPES } from "tedious";
 import { extractTextFromPdf } from "@/lib/resumeParser";
-import { hybridExtractSkills } from "@/lib/hybridSkillExtractor";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 interface AnalysisResponse {
   analysisId?: string;
@@ -34,12 +34,11 @@ export async function POST(req: NextRequest) {
     const text = await extractTextFromPdf(resumeUrl);
     if (!text) throw new Error("PDF Extraction failed");
 
-    const extractedSkills = await hybridExtractSkills(text);
-    const analysisResult = calculateSkillGaps(role, extractedSkills);
-    const savedId = await saveAnalysisToDb(userId, role, analysisResult);
+    const aiResult = await analyzeWithGemini(text, role);
+    const savedId = await saveAnalysisToDb(userId, role, aiResult);
 
     return NextResponse.json({
-      ...analysisResult,
+      ...aiResult,
       analysisId: savedId,
     });
   } catch (error) {
@@ -51,65 +50,59 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// --- LOGIC HELPER ---
-function calculateSkillGaps(
-  role: string,
-  userSkills: string[]
-): AnalysisResponse {
-  const commonRequiredSkills: Record<string, string[]> = {
-    "Junior Backend Developer": [
-      "Python",
-      "SQL",
-      "Git",
-      "FastAPI",
-      "Docker",
-      "PostgreSQL",
-    ],
-    "Frontend Developer": [
-      "React",
-      "TypeScript",
-      "Tailwind",
-      "Next.js",
-      "Redux",
-    ],
-    "Data Scientist": ["Python", "Pandas", "Machine Learning", "SQL", "Azure"],
-    "DevOps Engineer": ["Docker", "Kubernetes", "CI/CD", "Azure", "Linux"],
-  };
+// --- AI HELPER FUNCTION ---
+async function analyzeWithGemini(
+  resumeText: string,
+  targetRole: string
+): Promise<AnalysisResponse> {
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
-  const requiredSkills = commonRequiredSkills[role] || [
-    "Python",
-    "Communication",
-  ];
-  const lowerCaseUserSkills = userSkills.map((s) => s.toLowerCase());
+  const prompt = `
+    You are an expert technical recruiter. Analyze the resume below for the role of **${targetRole}**.
+    
+    Resume Text:
+    "${resumeText.slice(0, 15000)}"
+    
+    Return a strict JSON object with this structure:
+    {
+      "score": number (0-100),
+      "strengths": ["list", "of", "matching", "skills"],
+      "gaps": ["list", "of", "missing", "critical", "skills"],
+      "recommendation": "A 2-sentence summary of advice."
+    }
+  `;
 
-  const strengths = requiredSkills.filter((req) =>
-    lowerCaseUserSkills.some((userSkill) =>
-      userSkill.includes(req.toLowerCase())
-    )
-  );
+  const result = await model.generateContent(prompt);
+  const response = await result.response;
+  const text = response.text();
 
-  const gaps = requiredSkills.filter(
-    (req) =>
-      !lowerCaseUserSkills.some((userSkill) =>
-        userSkill.includes(req.toLowerCase())
-      )
-  );
+  const cleanedText = text
+    .replace(/```json/g, "")
+    .replace(/```/g, "")
+    .trim();
 
-  const totalpoints = requiredSkills.length;
-  const matchScore =
-    totalpoints > 0 ? Math.round((strengths.length / totalpoints) * 100) : 0;
-
-  return {
-    matchScore,
-    strengths,
-    gaps,
-    recommendation: `Match Score: ${matchScore}%. Focus on: ${gaps
-      .slice(0, 3)
-      .join(", ")}.`,
-  };
+  try {
+    const data = JSON.parse(cleanedText);
+    return {
+      matchScore: data.score || 0,
+      strengths: data.strengths || [],
+      gaps: data.gaps || [],
+      recommendation:
+        data.recommendation || "Focus on filling your skill gaps.",
+    };
+  } catch (e) {
+    console.error("AI JSON Parse Error:", text);
+    return {
+      matchScore: 0,
+      strengths: [],
+      gaps: [],
+      recommendation: "AI Analysis failed to format response.",
+    };
+  }
 }
 
-// --- DB HELPER (The Important Part) ---
+// --- DB HELPER: GET URL ---
 async function getResumeUrlFromDb(userId: string): Promise<string | null> {
   return new Promise((resolve, reject) => {
     const connection = new Connection({
@@ -131,7 +124,6 @@ async function getResumeUrlFromDb(userId: string): Promise<string | null> {
     connection.on("connect", (err) => {
       if (err) return reject(err);
 
-      // QUERY THE ONBOARDING TABLE
       const request = new SqlRequest(
         "SELECT ResumeUrl FROM dbo.Onboarding WHERE UserId = @id",
         (err) => {
@@ -154,6 +146,7 @@ async function getResumeUrlFromDb(userId: string): Promise<string | null> {
   });
 }
 
+// --- DB HELPER: SAVE ANALYSIS ---
 async function saveAnalysisToDb(
   userId: string,
   role: string,
@@ -178,6 +171,7 @@ async function saveAnalysisToDb(
 
     connection.on("connect", (err) => {
       if (err) {
+        console.error("DB Connect Error:", err);
         resolve("");
         return;
       }
@@ -187,7 +181,7 @@ async function saveAnalysisToDb(
          OUTPUT INSERTED.Id 
          VALUES (@uid, @role, @score, @strengths, @gaps, @rec)`,
         (err) => {
-          if (err) console.error(err);
+          if (err) console.error("DB Insert Error:", err);
         }
       );
 
