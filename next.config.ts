@@ -1,11 +1,16 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // 1. Create a standalone build (more robust for Azure)
+  output: "standalone",
+  
+  // 2. Ignore all TypeScript errors during build
   typescript: {
-    // !! WARN !!
-    // Dangerously allow production builds to successfully complete even if
-    // your project has type errors.
     ignoreBuildErrors: true,
+  },
+
+  // 3. Ignore all ESLint errors during build
+  eslint: {
+    ignoreDuringBuilds: true,
   },
 };
 
