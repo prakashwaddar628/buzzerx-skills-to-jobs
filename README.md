@@ -99,13 +99,12 @@ The system parses job postings into this format for vector matching:
 To run this project locally, ensure you have the required dependencies installed.
 
 1. Clone the repository
-Bash
-git clone https://github.com/your-username/buzzerx.git](https://github.com/your-username/buzzerx.git)
+
+   git clone https://github.com/your-username/buzzerx.git](https://github.com/your-username/buzzerx.git)
 cd buzzerx
 2. Install Dependencies
 Install the core Azure SDKs, authentication packages, and utility libraries.
 
-Bash
 
 # Azure Services
 npm install @azure/storage-blob @azure/ai-text-analytics tedious
