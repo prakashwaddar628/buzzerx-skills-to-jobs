@@ -1,140 +1,189 @@
 import { NextRequest, NextResponse } from "next/server";
 
-interface JobDocument {
-  skills?: string[];
-  [key: string]: unknown;
+/* ---------------- Types ---------------- */
+interface AzureSearchJob {
+  id: string;
+  title?: string;
+  company?: string;
+  description?: string;
+  location?: string;
+  skills?: string[]; 
+  "@search.score"?: number;
 }
 
-interface ScoredJob extends JobDocument {
-  matchScore: number;
+interface MatchResult {
+  id: string;
+  title?: string;
+  company?: string;
+  description?: string;
+  location?: string;
+  requiredSkills: string[];
+  matchedSkills: string[];
+  missingSkills: string[];
+  skillMatchPercentage: number;
+  finalScore: number;
 }
 
-/* ---------------------------
-   Azure AI Language
----------------------------- */
+/* ---------------- Azure AI Language ---------------- */
 async function extractSkills(text: string): Promise<string[]> {
-  const response = await fetch(
-    `${process.env.AZURE_LANGUAGE_ENDPOINT}/text/analytics/v3.1/keyPhrases`,
-    {
-      method: "POST",
-      headers: {
-        "Ocp-Apim-Subscription-Key": process.env.AZURE_LANGUAGE_KEY!,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        documents: [
-          {
-            id: "1",
-            language: "en",
-            text,
-          },
-        ],
-      }),
-    }
-  );
+  const endpoint = process.env.AZURE_LANGUAGE_ENDPOINT;
+  const key = process.env.AZURE_LANGUAGE_KEY;
 
-  if (!response.ok) {
-    const err = await response.text();
-    console.error("Azure AI Language error:", err);
-    throw new Error("Azure AI Language request failed");
+  if (!endpoint || !key) {
+    console.log("Extraction skipped: No Language Endpoint/Key");
+    return []; 
   }
 
-  const data = await response.json();
+  try {
+    const res = await fetch(
+      `${endpoint}/text/analytics/v3.1/keyPhrases`,
+      {
+        method: "POST",
+        headers: {
+          "Ocp-Apim-Subscription-Key": key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          documents: [{ id: "1", language: "en", text }],
+        }),
+      }
+    );
 
-  return (
-    data.documents?.[0]?.keyPhrases?.map((p: string) => p.toLowerCase()) || []
-  );
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`Language API Error (${res.status}):`, errText);
+      return [];
+    }
+
+    const data = await res.json();
+    return (
+      data.documents?.[0]?.keyPhrases?.map((s: string) => s.toLowerCase()) || []
+    );
+  } catch (e) {
+    console.error("Extraction Logic Failed:", e);
+    return [];
+  }
 }
 
-/* ---------------------------
-   Azure AI Search
----------------------------- */
-async function searchOpportunities(skills: string[]): Promise<JobDocument[]> {
+/* ---------------- Azure Search ---------------- */
+async function searchOpportunities(skills: string[]) {
+  const endpoint = process.env.AZURE_SEARCH_ENDPOINT;
+  const key = process.env.AZURE_SEARCH_KEY;
+  const index = process.env.AZURE_SEARCH_INDEX || "opportunities"; 
+
+  console.log(`Searching Azure Index: '${index}' with skills:`, skills);
+
+  if (!endpoint || !key) {
+     throw new Error(`Missing Azure Search Config! Endpoint: ${!!endpoint}, Key: ${!!key}`);
+  }
+
   const query = skills.join(" ");
 
-  const response = await fetch(
-    `${process.env.AZURE_SEARCH_ENDPOINT}/indexes/${process.env.AZURE_SEARCH_INDEX}/docs/search?api-version=2023-11-01`,
+  const res = await fetch(
+    `${endpoint}/indexes/${index}/docs/search?api-version=2023-11-01`,
     {
       method: "POST",
       headers: {
-        "api-key": process.env.AZURE_SEARCH_KEY!,
+        "api-key": key,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         search: query,
-        searchFields: "skills,description",
-        top: 5,
+        searchFields: "skills,description,title", 
+        select: "id,title,company,description,location,skills",
+        top: 20, 
       }),
     }
   );
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Azure Search Error:", errorText);
-    throw new Error("Azure Search failed");
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Azure Search Failed [${res.status}]: ${err}`);
   }
 
-  const data = await response.json();
-  return data.value;
+  const data = await res.json();
+  return (data.value || []) as AzureSearchJob[];
 }
 
-/* ---------------------------
-   Unified POST Handler
----------------------------- */
+/* ---------------- Main Handler ---------------- */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { text } = body;
-    let { skills } = body;
+    const { text, skills: inputSkills } = body;
 
-    // Normalize skills
-    if (Array.isArray(skills)) {
-      skills = skills.map((s: string) => s.toLowerCase());
+    let userSkills: string[] = Array.isArray(inputSkills)
+      ? inputSkills.map((s) => s.toLowerCase())
+      : [];
+
+    if (text && userSkills.length === 0) {
+      userSkills = await extractSkills(text);
     }
 
-    if (text && (!skills || skills.length === 0)) {
-      skills = await extractSkills(text);
-    }
-
-    if (!skills || skills.length === 0) {
+    if (userSkills.length === 0) {
       return NextResponse.json(
-        { error: "Provide 'text' or 'skills' array" },
+        { error: "No skills found. Please enter text or add skills manually." },
         { status: 400 }
       );
     }
 
-    const results = await searchOpportunities(skills);
+    const jobs = await searchOpportunities(userSkills);
+    const results: MatchResult[] = jobs.map((job) => {
+      const jobSkills = job.skills || []; 
 
-    // STEP D5 — Ranking & Scoring
-    const ranked = results
-      .map((job: JobDocument): ScoredJob => {
-        const jobSkills = Array.isArray(job.skills)
-          ? job.skills.map((s) => s.toLowerCase())
-          : [];
-        const matchedSkills = jobSkills.filter((s) => skills.includes(s));
+      const matchedSkills = jobSkills.filter((s) => 
+        userSkills.includes(s.toLowerCase())
+      );
 
-        const missingSkills = jobSkills.filter((s) => !skills.includes(s));
+      const missingSkills = jobSkills.filter((s) => 
+        !userSkills.includes(s.toLowerCase())
+      );
 
-        return {
-          ...job,
-          requiredSkills: jobSkills,
-          matchedSkills,
-          missingSkills,
-          matchScore: Math.round(
-            (matchedSkills.length / (jobSkills.length || 1)) * 100
-          ),
-        };
-      })
-      .sort((a, b) => b.matchScore - a.matchScore);
+      const skillMatchPercentage =
+        jobSkills.length === 0
+          ? 0
+          : Math.round((matchedSkills.length / jobSkills.length) * 100);
+
+      const searchScore = job["@search.score"] || 0;
+      const finalScore = (searchScore * 0.6) + (skillMatchPercentage * 0.1);
+
+      return {
+        id: job.id,
+        title: job.title,
+        company: job.company,
+        description: job.description,
+        location: job.location,
+        requiredSkills: jobSkills, 
+        matchedSkills,
+        missingSkills,
+        skillMatchPercentage,
+        finalScore
+      };
+    });
+
+    results.sort((a, b) => b.finalScore - a.finalScore);
 
     return NextResponse.json({
-      extractedSkills: skills,
-      matches: ranked,
+      extractedSkills: userSkills,
+      results: results, 
     });
-  } catch (error) {
-    console.error("Match API Error:", error);
+
+  } catch (err: unknown) {
+    console.error("FULL ERROR DETAILS:", err);
+    
+    let errorMessage = "Unknown server error";
+    if (err instanceof Error) {
+      errorMessage = err.message;
+    } else if (typeof err === "string") {
+      errorMessage = err;
+    } else {
+      errorMessage = JSON.stringify(err);
+    }
+
     return NextResponse.json(
-      { error: "Failed to match opportunities" },
+      { 
+        error: "Server Error", 
+        details: errorMessage 
+      },
       { status: 500 }
     );
   }

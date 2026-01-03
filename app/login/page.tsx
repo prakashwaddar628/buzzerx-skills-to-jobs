@@ -1,28 +1,25 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FaEye, FaEyeSlash, FaGithub, FaGoogle } from "react-icons/fa";
 import { toast } from "react-toastify";
+import { FaEye, FaEyeSlash, FaArrowRight } from "react-icons/fa";
 
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  // State for form inputs
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
-  // Handle Input Changes
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.id]: e.target.value });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Function to handle standard email login
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -36,36 +33,31 @@ export default function LoginPage() {
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        toast.error(data.error || "Login failed");
-        setLoading(false);
-        return;
+        throw new Error(data.error || "Login failed");
       }
 
-      // Temporary session (we will replace with JWT/cookies later)
       localStorage.setItem(
         "user_session",
         JSON.stringify({
-          userId: data.userId,
-          email: formData.email,
+          userId: data.user.userId,
+          email: data.user.email,
           isLoggedIn: true,
-          loginTime: new Date().toISOString(),
         })
       );
 
       toast.success("Welcome back!");
-      router.push("/analyze");
+      if (!data.user.role) {
+        router.push("/onboarding");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err) {
       toast.error("Something went wrong");
     } finally {
@@ -73,114 +65,106 @@ export default function LoginPage() {
     }
   };
 
-
   return (
-    <div className="min-h-screen flex bg-[#F7EFE7] selection:bg-[#1B3A4B] selection:text-[#F7EFE7]">
-      {/* Left Side - Visual (Navy Brand Side) */}
+    <div className="min-h-screen flex bg-[#F7EFE7]">
+      {/* Left Side - Branding (Consistent with Signup) */}
       <div className="hidden lg:flex lg:w-5/12 bg-[#1B3A4B] flex-col justify-between p-12 relative overflow-hidden">
-        {/* Animated Background Elements */}
-        <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none">
-          <div className="absolute top-[-10%] right-[-10%] w-96 h-96 bg-[#729BA3] rounded-full blur-[100px] animate-pulse"></div>
-          <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-[#D1B18B] rounded-full blur-[100px] animate-pulse delay-1000"></div>
+        <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none">
+          <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-[#729BA3] rounded-full blur-[120px] animate-pulse"></div>
+          <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] bg-[#D1B18B] rounded-full blur-[100px] animate-pulse delay-1000"></div>
         </div>
 
         <div className="relative z-10">
-          <Link
-            href="/"
-            className="text-2xl font-bold text-white tracking-tight"
-          >
-            DevPath<span className="text-green-500">.</span>
+          <Link href="/" className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20">
+              <span className="text-xl font-bold text-white">B</span>
+            </div>
+            <span className="text-2xl font-bold text-white tracking-tight">
+              BuzzerX.
+            </span>
           </Link>
         </div>
 
         <div className="relative z-10 mb-20">
           <h1 className="text-5xl font-bold text-white mb-6 leading-tight">
             Verify your <br />
-            <span className="text-[#729BA3]">engineering DNA.</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#729BA3] to-[#F7EFE7]">
+              engineering DNA.
+            </span>
           </h1>
-          <p className="text-[#F7EFE7]/70 text-lg leading-relaxed max-w-md">
+          <p className="text-[#F7EFE7]/80 text-lg leading-relaxed max-w-sm">
             Stop relying on resumes. Build a verified skill graph based on your
-            actual code, projects, and impact.
+            actual code.
           </p>
         </div>
 
         <div className="relative z-10 text-sm text-[#F7EFE7]/40">
-          © 2025 DevPath Inc.
+          © 2026 BuzzerX Inc.
         </div>
       </div>
 
-      {/* Right Side - Login Form */}
-      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-12 bg-[#F7EFE7]">
-        <div className="w-full max-w-md space-y-8">
-          <div className="lg:hidden text-center mb-8">
-            <Link href="/" className="text-3xl font-bold text-[#1B3A4B]">
-              DevPath.
-            </Link>
-          </div>
-
-          <div className="text-center lg:text-left">
-            <h2 className="text-3xl font-bold text-[#1B3A4B]">Welcome back</h2>
-            <p className="mt-2 text-[#2E5A74]">
+      {/* Right Side - Login Form (Enhanced) */}
+      <div className="flex-1 flex flex-col justify-center items-center p-6 bg-[#F7EFE7]">
+        <div className="w-full max-w-md bg-white p-10 rounded-3xl shadow-2xl shadow-[#1B3A4B]/10 border border-[#1B3A4B]/5 animate-fade-in-up">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-bold text-[#1B3A4B] mb-2">
+              Welcome Back
+            </h2>
+            <p className="text-[#2E5A74]">
               Don&apos;t have an account?{" "}
               <Link
                 href="/signup"
-                className="font-semibold text-[#1B3A4B] hover:text-[#729BA3] transition-colors hover:underline"
+                className="font-bold text-[#1B3A4B] hover:text-[#D1B18B] transition-colors underline decoration-2 decoration-[#D1B18B]/30 hover:decoration-[#D1B18B]"
               >
                 Sign up for free
               </Link>
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-6 mt-8">
+          <form onSubmit={handleLogin} className="space-y-6">
             {/* Email Field */}
-            <div className="space-y-2">
-              <label
-                className="text-sm font-medium text-[#1B3A4B]"
-                htmlFor="email"
-              >
-                Email
+            <div className="space-y-2 group">
+              <label className="text-sm font-bold text-[#1B3A4B] ml-1">
+                Email Address
               </label>
               <input
-                id="email"
+                name="email"
                 type="email"
                 required
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full px-4 py-3 rounded-xl bg-white border border-[#D1B18B]/40 focus:border-[#1B3A4B] focus:ring-1 focus:ring-[#1B3A4B] outline-none transition-all text-[#1B3A4B] placeholder:text-[#1B3A4B]/30"
+                className="w-full px-5 py-4 rounded-xl bg-[#F7EFE7]/30 border-2 border-transparent focus:border-[#1B3A4B]/10 focus:bg-white focus:ring-4 focus:ring-[#1B3A4B]/5 outline-none transition-all font-medium text-[#1B3A4B]"
                 placeholder="name@company.com"
               />
             </div>
 
-            {/* Password Field with Toggle */}
-            <div className="space-y-2">
+            {/* Password Field */}
+            <div className="space-y-2 group">
               <div className="flex justify-between items-center">
-                <label
-                  className="text-sm font-medium text-[#1B3A4B]"
-                  htmlFor="password"
-                >
+                <label className="text-sm font-bold text-[#1B3A4B] ml-1">
                   Password
                 </label>
                 <Link
                   href="#"
-                  className="text-xs font-medium text-[#729BA3] hover:text-[#1B3A4B] transition-colors"
+                  className="text-xs font-bold text-[#729BA3] hover:text-[#1B3A4B] transition-colors"
                 >
                   Forgot password?
                 </Link>
               </div>
               <div className="relative">
                 <input
-                  id="password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full px-4 py-3 rounded-xl bg-white border border-[#D1B18B]/40 focus:border-[#1B3A4B] focus:ring-1 focus:ring-[#1B3A4B] outline-none transition-all text-[#1B3A4B] placeholder:text-[#1B3A4B]/30 pr-10"
+                  className="w-full px-5 py-4 rounded-xl bg-[#F7EFE7]/30 border-2 border-transparent focus:border-[#1B3A4B]/10 focus:bg-white focus:ring-4 focus:ring-[#1B3A4B]/5 outline-none transition-all font-medium text-[#1B3A4B] pr-12"
                   placeholder="••••••••"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#1B3A4B]/40 hover:text-[#1B3A4B] transition-colors p-1"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#1B3A4B] transition-colors p-2 hover:bg-gray-100 rounded-lg"
                 >
                   {showPassword ? (
                     <FaEyeSlash size={18} />
@@ -195,34 +179,15 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#1B3A4B] hover:bg-[#254b61] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#1B3A4B]/20 hover:shadow-xl transition-all transform active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full bg-[#1B3A4B] hover:bg-[#254b61] text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-70 flex justify-center items-center gap-2 group"
             >
               {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg
-                    className="animate-spin h-5 w-5 text-white"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Signing in...
-                </span>
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
-                "Sign in"
+                <>
+                  <span>Sign In</span>
+                  <FaArrowRight className="group-hover:translate-x-1 transition-transform" />
+                </>
               )}
             </button>
           </form>
